@@ -89,6 +89,8 @@ h1, h2, h3, p, dl { margin: 0; }
 .stat { border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; color: #394a65; background: #f8fafd; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .stat.heat { background: #eef4ff; color: #1545b8; border-color: #cbdcff; }
 .project-owner { color: var(--muted); font-size: 12px; margin-top: 1px; }
+.project-source { display: inline-block; margin-left: 8px; color: var(--muted); font-size: 11px; }
+.project-source-featured { color: var(--blue); font-weight: 700; }
 .project-summary { margin-top: 4px; font-size: 13px; line-height: 1.48; }
 .detail { padding: 16px; scroll-margin-top: 12px; }
 @media (min-width: 791px) {
@@ -236,7 +238,7 @@ textarea { padding: 9px; border: 1px solid var(--line); border-radius: 8px; widt
         <section>
           <h2>如何用它找项目</h2>
           <ol>
-            <li>在「全部项目库」按分类筛选，或搜索客户、项目和产品方向。选择日报日期可以查看当天的精选。</li>
+            <li>按分类筛选，或搜索客户、项目和产品方向。选择日报日期后，当日精选会标明，四个主类目会从项目库补足至 20 个。</li>
             <li>按综合热度找关注较多的项目，再看目标客户、收费方式和关键风险。</li>
             <li>点「查看源码」跳到 GitHub 仓库。关注值得跟踪的项目，打开商业计划草案，写下验证反馈或下载 Markdown。</li>
           </ol>
@@ -272,8 +274,9 @@ textarea { padding: 9px; border: 1px solid var(--line); border-radius: 8px; widt
   const issues = [catalog, ...editions];
   const get = (id) => document.getElementById(id);
   const storageKey = "open-source-radar:v1";
-  const pageSize = 10;
-  const categories = ["全部", "AI 工具", "自托管", "开发工具", "硬件", "其他"];
+  const mainCategories = ["AI 工具", "自托管", "开发工具", "硬件"];
+  const categories = ["全部", ...mainCategories, "其他"];
+  const categoryMinimum = 20;
   const icons = {
     "AI 工具": '<path d="m8 6-6 6 6 6m8-12 6 6-6 6m-3-15-2 18"/>',
     "硬件": '<rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zM2 9h3m-3 6h3m14-6h3m-3 6h3M9 2v3m6-3v3M9 19v3m6-3v3"/>',
@@ -289,6 +292,7 @@ textarea { padding: 9px; border: 1px solid var(--line); border-radius: 8px; widt
       if (!previous || issue.date > previous.snapshotDate) latestProjects.set(project.repo, project);
     }
   }
+  const dailyLists = new Map();
   let saved;
   try {
     saved = JSON.parse(localStorage.getItem(storageKey) || "null");
@@ -354,7 +358,27 @@ textarea { padding: 9px; border: 1px solid var(--line); border-radius: 8px; widt
   function activeProjects() {
     if (state.watchMode) return [...latestProjects.values()].filter((project) => watch.has(project.repo));
     if (state.issue === catalog) return [...latestProjects.values()];
-    return state.issue.projects;
+    if (!dailyLists.has(state.issue.date)) {
+      dailyLists.set(state.issue.date, projectsForDay(state.issue));
+    }
+    return dailyLists.get(state.issue.date);
+  }
+
+  function projectsForDay(issue) {
+    const projects = new Map(issue.projects.map((project) => [project.repo, project]));
+    const earlierProjects = editions.filter((edition) => edition.date < issue.date)
+      .flatMap((edition) => edition.projects);
+    const candidates = [...earlierProjects, ...catalog.projects];
+    for (const category of mainCategories) {
+      let count = issue.projects.filter((project) => project.category === category).length;
+      for (const project of candidates) {
+        if (count >= categoryMinimum) break;
+        if (project.category !== category || projects.has(project.repo)) continue;
+        projects.set(project.repo, project);
+        count++;
+      }
+    }
+    return [...projects.values()];
   }
 
   function matchingProjects(pool) {
@@ -422,6 +446,10 @@ textarea { padding: 9px; border: 1px solid var(--line); border-radius: 8px; widt
   function render() {
     const pool = activeProjects();
     const projects = matchingProjects(pool);
+    const pageSize = state.category === "全部" ? 10 : categoryMinimum;
+    const dailyRepos = new Set(
+      state.watchMode || state.issue === catalog ? [] : state.issue.projects.map((project) => project.repo)
+    );
     const pages = Math.max(1, Math.ceil(projects.length / pageSize));
     state.page = Math.min(state.page, pages - 1);
     const pageProjects = projects.slice(state.page * pageSize, (state.page + 1) * pageSize);
@@ -430,8 +458,10 @@ textarea { padding: 9px; border: 1px solid var(--line); border-radius: 8px; widt
     }
     get("watch-mode").setAttribute("aria-pressed", String(state.watchMode));
     get("watch-count").textContent = [...watch].filter((repo) => latestProjects.has(repo)).length;
-    get("list-title").textContent = state.watchMode ? "我的关注" : state.issue === catalog ? "全部项目库" : "日报精选";
-    get("list-count").textContent = `${projects.length} 个项目`;
+    get("list-title").textContent = state.watchMode ? "我的关注" : state.issue === catalog ? "全部项目库" : "日报与项目库";
+    const dailyCount = projects.filter((project) => dailyRepos.has(project.repo)).length;
+    const dailySummary = dailyRepos.size ? ` · 当日精选 ${dailyCount} 个` : "";
+    get("list-count").textContent = `${projects.length} 个项目${dailySummary}`;
     get("edition").disabled = state.watchMode;
     get("edition-label").textContent = state.watchMode
       ? "跨期关注"
@@ -456,7 +486,9 @@ textarea { padding: 9px; border: 1px solid var(--line); border-radius: 8px; widt
             <span class="project-name">${escapeHtml(project.name)}</span>
             <span class="project-tags"><span class="badge">${escapeHtml(project.category)}</span>${metricTags(project)}</span>
           </span>
-          <span class="project-owner">${escapeHtml(project.repo)}</span>
+          <span class="project-owner">${escapeHtml(project.repo)}${dailyRepos.size
+            ? `<span class="project-source${dailyRepos.has(project.repo) ? " project-source-featured" : ""}">${dailyRepos.has(project.repo) ? "当日精选" : "项目库补充"}</span>`
+            : ""}</span>
           <span class="project-summary">${escapeHtml(project.summary)}</span>
         </span>
       </button>`).join("") || `<p class="empty">${state.watchMode && watch.size === 0 ? "还没有关注的项目。回到项目库，选一个项目并点击关注。" : "没有匹配的项目。试试其他关键词或分类。"}</p>`;
