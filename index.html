@@ -432,7 +432,11 @@ textarea { padding: 9px; border: 1px solid var(--line); border-radius: 8px; widt
     get("list-title").textContent = state.watchMode ? "我的关注" : state.issue === catalog ? "全部项目库" : "日报精选";
     get("list-count").textContent = `${projects.length} 个项目`;
     get("edition").disabled = state.watchMode;
-    get("edition-label").textContent = state.watchMode ? "跨期关注" : state.issue === catalog ? "含每日收录项目" : state.issue.label;
+    get("edition-label").textContent = state.watchMode
+      ? "跨期关注"
+      : state.issue === catalog
+        ? `最新日报 ${editions[0].date}`
+        : state.issue.label;
     for (const button of get("categories").querySelectorAll("button")) {
       button.setAttribute("aria-pressed", String(button.dataset.category === state.category));
       const count = button.dataset.category === "全部" ? pool.length : pool.filter((project) => project.category === button.dataset.category).length;
