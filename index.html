@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="从 GitHub 开源项目中筛选值得验证的产品机会。">
+  <title>开源商机雷达</title>
+  <link rel="icon" href="data:,">
+  <style>:root {
+  color-scheme: light;
+  --bg: #eff3f9;
+  --ink: #101a31;
+  --muted: #50607a;
+  --line: #d8e1ed;
+  --blue: #0647f5;
+  --wash: #e8f0ff;
+  --panel: #fff;
+  font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-size: 14px; }
+button, input, select, textarea { font: inherit; }
+button, select { cursor: pointer; }
+button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 3px solid #5183ff; outline-offset: 3px; }
+a { color: #1545b8; text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1, h2, h3, p, dl { margin: 0; }
+.shell { width: min(1400px, calc(100% - 72px)); margin-inline: auto; }
+.top { background: white; border-bottom: 1px solid var(--line); }
+.topline { height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.brand { display: inline-flex; gap: 11px; align-items: center; font-size: 21px; font-weight: 800; white-space: nowrap; color: var(--ink); }
+.brand:hover { text-decoration: none; }
+.brand svg { width: 38px; height: 32px; color: var(--blue); }
+.primary, .secondary { color: var(--ink); background: white; border: 1px solid var(--line); border-radius: 10px; padding: 9px 13px; font-weight: 700; min-height: 38px; }
+.primary { background: var(--blue); border-color: var(--blue); color: white; }
+.primary:hover { background: #0039d3; }
+.secondary:hover { background: var(--wash); border-color: #a8bff1; }
+.primary span { margin-left: 3px; opacity: .86; font-variant-numeric: tabular-nums; }
+#watch-mode[aria-pressed=true] { color: var(--blue); background: var(--wash); }
+.hero { position: relative; isolation: isolate; overflow: hidden; border-radius: 16px; margin-top: 20px; background: #091836; color: white; }
+.hero-content { position: relative; z-index: 1; padding: 27px 54px 25px; }
+.hero h1 { font-size: clamp(32px, 4vw, 53px); letter-spacing: .025em; line-height: 1.21; }
+.hero p { font-size: clamp(16px, 2vw, 24px); margin-top: 6px; line-height: 1.5; }
+.edition { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 13px; color: #d6e1f7; font-size: 14px; }
+.edition select { color: #edf3ff; background: #172c55; border: 1px solid #3a5480; padding: 5px 8px; border-radius: 6px; }
+.edition span::before { content: "·"; margin-right: 7px; }
+.radar { width: 440px; height: 440px; position: absolute; right: 28px; top: 54%; transform: translateY(-50%); border-radius: 50%; opacity: .92; background: repeating-radial-gradient(circle, transparent 0 41px, #1262ea 41.5px 42.5px, transparent 43px 44px); mask-image: radial-gradient(circle, black 51%, transparent 68%); }
+.radar::before, .radar::after { position: absolute; inset: 0; content: ""; border-radius: 50%; }
+.radar::before { background: linear-gradient(90deg, transparent calc(50% - .5px), #1262ea 50%, transparent calc(50% + 1px)), linear-gradient(0deg, transparent calc(50% - .5px), #1262ea 50%, transparent calc(50% + 1px)); }
+.radar::after { background: conic-gradient(from 38deg, transparent 0deg, #0041ff92 15deg, #17a2ff 26deg, transparent 27deg); clip-path: circle(41%); }
+.radar i, .radar b { position: absolute; height: 10px; width: 10px; display: block; border-radius: 50%; background: #1183ff; }
+.radar i { left: 50%; top: 50%; transform: translate(-50%, -50%); width: 16px; height: 16px; background: #75b4ff; z-index: 1; }
+.radar b:nth-of-type(1) { left: 32%; top: 34%; }
+.radar b:nth-of-type(2) { left: 24%; top: 60%; }
+.radar b:nth-of-type(3) { left: 72%; top: 64%; }
+.filters, .panel { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.filters { display: flex; align-items: center; gap: 20px; margin-block: 18px; padding: 10px 17px; }
+.categories { display: flex; flex-wrap: wrap; gap: 5px; }
+.categories button { border: none; background: transparent; color: var(--ink); padding: 8px 15px; border-radius: 8px; min-height: 38px; font-weight: 700; white-space: nowrap; }
+.categories button:hover { background: var(--wash); }
+.categories button[aria-pressed=true] { color: white; background: var(--blue); }
+.category-count { margin-left: 4px; opacity: .8; font-size: 11px; font-variant-numeric: tabular-nums; }
+.search { flex: 1; min-width: 0; position: relative; }
+.search svg { width: 19px; height: 19px; position: absolute; left: 12px; top: 11px; stroke: var(--muted); stroke-width: 1.8; pointer-events: none; }
+.search input { width: 100%; border: 1px solid var(--line); background: #fbfcff; color: var(--ink); border-radius: 8px; padding: 10px 10px 10px 38px; height: 41px; }
+.workspace { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 13px; align-items: start; }
+.listing { padding: 16px; min-height: 265px; }
+.list-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 4px 13px; }
+.list-heading h2 { font-size: 24px; line-height: 1.3; }
+.list-heading p { color: var(--muted); font-size: 12px; margin-top: 4px; }
+.sort-label { display: flex; gap: 8px; align-items: center; white-space: nowrap; }
+.sort-label select { color: var(--ink); background: white; border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+.project-list { display: grid; gap: 7px; }
+.pager { display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 14px; color: var(--muted); }
+.pager[hidden] { display: none; }
+.pager button:disabled { opacity: .5; cursor: default; }
+.project { width: 100%; min-width: 0; display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 12px; text-align: left; align-items: center; background: #fdfefe; border: 1px solid #e1e7f0; border-left: 4px solid transparent; border-radius: 9px; padding: 10px 10px 10px 12px; color: var(--ink); }
+.project:hover { border-color: #a4bfff; }
+.project[aria-pressed=true] { background: var(--wash); border-left-color: var(--blue); }
+.project-icon { display: grid; place-items: center; height: 54px; width: 54px; border-radius: 10px; color: var(--blue); background: #eef4ff; }
+.project-icon svg { width: 30px; height: 30px; stroke: currentColor; stroke-width: 1.7; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.project-copy, .project-owner, .project-summary { display: block; min-width: 0; overflow-wrap: anywhere; }
+.project-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 3px 10px; }
+.project-name { font-weight: 800; font-size: 19px; line-height: 1.25; }
+.project-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 11px; font-weight: 650; }
+.badge { display: inline-block; padding: 4px 7px; border-radius: 6px; background: var(--wash); color: #1545b8; font-size: 12px; font-weight: 700; line-height: 1.3; }
+.stat { border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; color: #394a65; background: #f8fafd; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.stat.heat { background: #eef4ff; color: #1545b8; border-color: #cbdcff; }
+.project-owner { color: var(--muted); font-size: 12px; margin-top: 1px; }
+.project-summary { margin-top: 4px; font-size: 13px; line-height: 1.48; }
+.detail { padding: 16px; scroll-margin-top: 12px; }
+@media (min-width: 791px) {
+  .detail { position: sticky; top: 12px; }
+}
+.detail-header { display: flex; align-items: start; justify-content: space-between; gap: 10px; }
+.detail-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; flex-shrink: 0; }
+.detail-actions a { display: inline-flex; align-items: center; }
+.detail-header > div:first-child { min-width: 0; }
+.detail-header h2 { font-size: 29px; margin: 6px 0 1px; line-height: 1.17; overflow-wrap: anywhere; }
+.detail-stage { color: var(--muted); font-size: 12px; margin: 5px 0 12px; }
+.idea { padding: 12px 14px; background: var(--wash); border-radius: 9px; }
+.idea h3 { font-size: 16px; margin-bottom: 3px; }
+.idea p, .fields dd, .evidence p { line-height: 1.65; overflow-wrap: anywhere; }
+.fields > div { display: grid; grid-template-columns: 74px 1fr; gap: 8px; padding: 9px 0; border-bottom: 1px solid #e8edf5; }
+.fields dt { font-weight: 750; }
+.fields dd { margin: 0; font-size: 13px; }
+.evidence { margin: 12px 0; font-size: 12px; color: var(--muted); }
+.evidence summary { cursor: pointer; width: fit-content; color: #214784; font-weight: 700; }
+.evidence p { margin-top: 7px; }
+.sources { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 6px; }
+.guide { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); margin-top: 14px; }
+.guide summary { cursor: pointer; padding: 12px 15px; color: #214784; font-weight: 700; }
+.guide-content { padding: 0 15px 16px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; color: var(--muted); line-height: 1.7; }
+.guide-content h2 { font-size: 15px; color: var(--ink); margin-bottom: 5px; }
+.guide-content ul, .guide-content ol { margin: 0 0 5px; padding-left: 1.4em; }
+.guide-content p + p { margin-top: 6px; }
+.detail-cta { width: 100%; min-height: 41px; }
+.empty { padding: 28px 12px; color: var(--muted); text-align: center; }
+footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 7px; padding-block: 15px 22px; color: var(--muted); font-size: 12px; }
+dialog { width: min(680px, calc(100% - 26px)); max-height: 90dvh; border: 1px solid var(--line); padding: 0; border-radius: 14px; color: var(--ink); }
+dialog::backdrop { background: #09183685; }
+.modal { padding: clamp(15px, 4vw, 26px); }
+.modal-heading { display: flex; align-items: start; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.modal-heading h2 { font-size: 23px; margin-top: 5px; }
+.modal .fields > div { grid-template-columns: 90px 1fr; }
+.notes { display: block; font-weight: 750; margin: 13px 0 5px; }
+textarea { padding: 9px; border: 1px solid var(--line); border-radius: 8px; width: 100%; resize: vertical; }
+.modal-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 9px; }
+.toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 24px); padding: 10px 15px; border-radius: 8px; background: #112142; color: white; z-index: 5; }
+@media (max-width: 1060px) {
+  .shell { width: calc(100% - 36px); }
+  .hero-content { padding-inline: 34px; }
+  .radar { right: -38px; }
+  .categories button { padding-inline: 10px; }
+}
+@media (max-width: 790px) {
+  .hero-content { padding-inline: 22px; }
+  .radar { opacity: .36; right: -170px; }
+  .workspace { grid-template-columns: 1fr; }
+  .guide-content { grid-template-columns: 1fr; gap: 12px; }
+  .filters { align-items: stretch; flex-direction: column; gap: 9px; padding: 9px; margin-block: 12px; }
+  .project-head { justify-content: start; }
+}
+@media (max-width: 480px) {
+  .shell { width: calc(100% - 24px); }
+  .brand { font-size: 16px; gap: 5px; }
+  .brand svg { width: 28px; }
+  .topline { height: 52px; }
+  .hero { margin-top: 12px; }
+  .hero-content { padding: 18px 15px; }
+  .listing, .detail { padding: 11px; }
+  .project { grid-template-columns: 38px minmax(0, 1fr); gap: 8px; padding: 9px 7px; }
+  .project-icon { width: 38px; height: 38px; }
+  .project-icon svg { height: 24px; width: 24px; }
+  .project-name { font-size: 16px; }
+  .detail-actions { max-width: 100px; }
+  .fields > div, .modal .fields > div { grid-template-columns: 68px 1fr; }
+}
+</style>
+</head>
+<body>
+  <header class="top">
+    <div class="shell topline">
+      <a class="brand" href="#main" aria-label="开源商机雷达">
+        <svg viewBox="0 0 38 32" fill="none" aria-hidden="true"><path d="M2 17h9l5-13 6 24 5-14h9" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        开源商机雷达
+      </a>
+      <button id="watch-mode" class="primary" type="button" aria-pressed="false">我的关注 <span id="watch-count">0</span></button>
+    </div>
+  </header>
+  <main class="shell" id="main">
+    <section class="hero" aria-labelledby="title">
+      <div class="radar" aria-hidden="true"><i></i><b></b><b></b><b></b></div>
+      <div class="hero-content">
+        <h1 id="title">开源商机雷达</h1>
+        <p>从 GitHub 热门项目里，找值得验证的产品机会。</p>
+        <div class="edition">
+          <label for="edition">浏览</label>
+          <select id="edition"></select>
+          <span id="edition-label"></span>
+        </div>
+      </div>
+    </section>
+    <section class="filters" aria-label="筛选项目">
+      <div class="categories" id="categories" role="group" aria-label="项目分类"></div>
+      <label class="search">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+        <input id="query" type="search" aria-label="搜索项目与商机" placeholder="搜索项目、仓库或商业方向">
+      </label>
+    </section>
+    <div class="workspace">
+      <section class="panel listing" aria-labelledby="list-title">
+        <div class="list-heading">
+          <div><h2 id="list-title">项目精选</h2><p id="list-count" aria-live="polite"></p></div>
+          <label class="sort-label" for="sort">
+            排序
+            <select id="sort">
+              <option value="editorial">推荐优先</option>
+              <option value="stars">Star 总数</option>
+              <option value="forks">Fork 总数</option>
+              <option value="heat">综合热度</option>
+            </select>
+          </label>
+        </div>
+        <div id="project-list" class="project-list"></div>
+        <nav class="pager" id="pager" aria-label="项目分页" hidden>
+          <button class="secondary" id="previous-page" type="button">上一页</button>
+          <span id="page-status"></span>
+          <button class="secondary" id="next-page" type="button">下一页</button>
+        </nav>
+      </section>
+      <aside id="detail" class="panel detail" aria-label="项目商业分析"></aside>
+    </div>
+    <details class="guide">
+      <summary>分类规则、数据来源与使用方法</summary>
+      <div class="guide-content">
+        <section>
+          <h2>项目怎么分类</h2>
+          <ul>
+            <li><strong>AI 工具</strong>　主要价值来自模型、视觉、语音或智能体。</li>
+            <li><strong>自托管</strong>　适合部署在自己的服务器，主要提供可独立使用的服务。</li>
+            <li><strong>开发工具</strong>　服务于开发、构建、分发或部署流程。</li>
+            <li><strong>硬件</strong>　核心功能依赖芯片、开发板或其他物理设备。</li>
+            <li><strong>其他</strong>　主要用途不在上述范围内。</li>
+          </ul>
+          <p>每个项目按主要用途选一个分类。比如 Freefall 归 AI 工具，NoModem 归硬件。</p>
+        </section>
+        <section>
+          <h2>数据从哪里来</h2>
+          <p><a href="https://github.com/trending" target="_blank" rel="noopener">GitHub Trending</a> 和 <a href="https://trendar.org/trending" target="_blank" rel="noopener">Trendar</a> 用于找候选。Star 和 Fork 取自收录时的 GitHub 仓库统计，k 表示千。项目事实核对 README、许可证和发布页，每项分析附原始链接。</p>
+          <p><strong>综合热度 = Star + 3 × Fork。</strong> 此处给 Fork 更高权重，用来反映复制仓库的参与信号。这是本站的排序规则。当 GitHub 只显示缩写时，热度为近似值。缺少任一指标时暂不计分。</p>
+          <p>推荐顺序综合考虑项目用途、成熟度和验证可行性。商业方向和付费意愿需要另行验证。</p>
+        </section>
+        <section>
+          <h2>如何用它找项目</h2>
+          <ol>
+            <li>在「全部项目库」按分类筛选，或搜索客户、项目和产品方向。选择日报日期可以查看当天的精选。</li>
+            <li>按综合热度找关注较多的项目，再看目标客户、收费方式和关键风险。</li>
+            <li>点「查看源码」跳到 GitHub 仓库。关注值得跟踪的项目，打开商业计划草案，写下验证反馈或下载 Markdown。</li>
+          </ol>
+          <p>本地定时任务更新后刷新网页就能读到新一期。关注和笔记保存在当前浏览器，请尽量从同一个网页地址打开。</p>
+        </section>
+      </div>
+    </details>
+    <footer>
+      <p>Star 与 Fork 为收录时的 GitHub 快照。商业方向为待验证的假设。</p>
+    </footer>
+  </main>
+  <dialog id="plan">
+    <div class="modal">
+      <div class="modal-heading">
+        <div><span class="badge">待验证的商业假设</span><h2 id="plan-title">商业计划草案</h2></div>
+        <button class="secondary" id="close-plan" type="button" aria-label="关闭商业计划">关闭</button>
+      </div>
+      <div id="plan-body"></div>
+      <label class="notes" for="notes">我的验证笔记</label>
+      <textarea id="notes" rows="4" placeholder="记下要联系的客户、反馈或验证结果"></textarea>
+      <div class="modal-actions">
+        <button id="save-notes" class="secondary" type="button">保存笔记</button>
+        <button id="download" class="primary" type="button">下载 Markdown</button>
+      </div>
+    </div>
+  </dialog>
+  <p id="status" role="status" class="toast" hidden></p>
+  <script type="application/json" id="data">{"catalog":{"date":"2026-12-21","label":"项目库","projects":[{"repo":"walidboulanouar/freefall","name":"Freefall","category":"AI 工具","stars":"37281","forks":"6293","license":"MIT","stage":"Mac 可试用 · Windows 预览","summary":"语音与屏幕驱动的桌面助手，支持在屏幕上指引用户操作。","idea":"中文软件操作引导","pitch":"给经常教用户操作软件的团队一个能看屏、指出下一步的中文助手。","customer":"软件培训机构、提供重复操作指导的企业客服团队。","problem":"录屏教程容易随界面更新过时，人工远程指导又占用客服时间。","model":"先按一次流程配置收试点费用，验证后尝试按团队席位订阅。","mvp":"只做一款软件的两条常见流程，使用引导模式，邀请 5 位新手与现有图文教程对照测试。","metric":"记录独立完成率、完成时间，以及有多少团队愿意付费扩展到真实工单。","risk":"Windows 为预览版。界面变化可能影响指引，使用云模型时还要处理屏幕内容的传输权限。","facts":"项目支持语音输入、屏幕观察、键鼠操作和 Guide 引导模式，也支持多个模型提供方。","sources":[["功能与平台说明","https://github.com/walidboulanouar/freefall#features"],["作者测试报告","https://github.com/walidboulanouar/freefall/blob/main/BENCHMARKS.md"]]},{"repo":"jonathanmuller/NoModem","name":"NoModem","category":"硬件","stars":"8453","forks":"1044","license":"AGPL-3.0","stage":"技术原型","summary":"在 ESP32-S3 上实现 LTE 实验功能，包含纯接收的小区扫描。","idea":"LTE 接收教学套件","pitch":"用开发板、可视化和实验讲义，让通信课能演示附近 LTE 小区的可观测信息。","customer":"嵌入式培训机构、高校通信实验课和硬件开发者。","problem":"入门教学很难将小区、频段和相对信号变化与学生能亲手观察的结果关联起来。","model":"以开发板、接收实验讲义和教师培训组成套件，按批采购。","mvp":"先给一位教师做只接收的课堂演示，选一个已验证频段，在预定教学场地重复测试。","metric":"记录课堂里可重复获取有效数据的次数，并验证是否有人愿意采购一小批套件。","risk":"扫描覆盖和解析能力有限。商业方案需要核实硬件合规与 AGPL 义务，联网演示仅限授权的受控环境。","facts":"项目文档列明扫描器曾接收 B1、B3 和 B7。发射默认关闭，联网测试条件和扫描能力有明确限制。","sources":[["项目及限制","https://github.com/jonathanmuller/NoModem"],["扫描器路线图","https://github.com/jonathanmuller/NoModem/blob/main/docs/roadmap.md"]]},{"repo":"any-listen/any-listen","name":"Any Listen","category":"自托管","stars":"5567","forks":"287","license":"AGPL-3.0＋额外条款","stage":"可自托管 · 商用需许可","summary":"支持本地文件和 WebDAV 的私人音乐播放器，可扩展在线资源。","idea":"自有音频资料库","pitch":"用自己的录音和授权内容，验证录音室或课程团队是否需要私有在线播放与归档。","customer":"录音工作室、课程制作团队和有自有素材的内容机构。","problem":"文件分散在网盘和硬盘，团队难以快速试听、找到正确版本并交接给同事。","model":"测试一次性迁移和配置费，再评估维护订阅。基于该仓库收费之前先取得作者书面许可。","mvp":"先用独立原型和三类授权素材测试上传、试听和归档流程，访谈 3 个团队。","metric":"记录找对素材需要的时间，以及有多少团队愿意为移库或多人协作付费。","risk":"仓库明确限制未获授权的商业用途。该方向可作为需求参考，商业实现要另做许可核查并取得内容权利。","facts":"提供桌面和自托管网页服务。README 说明本地、WebDAV 及扩展能力，并列出额外商业使用条款。","sources":[["中文功能与许可说明","https://github.com/any-listen/any-listen/blob/main/docs/README_zh.md"],["网页版部署说明","https://github.com/any-listen/any-listen/blob/main/docs/docker-server_zh.md"]]},{"repo":"TiElixir/blender-anything","name":"Blender Anything","category":"AI 工具","stars":"1722","forks":"128","license":"MIT","stage":"可试用 · 精度待验证","summary":"从手机视频在 Blender 里还原可编辑空间，并标注测量与估算。","idea":"小型展陈空间预演","pitch":"把布展场地的视频变成可编辑草模，用来快速讨论展台和灯光布局。","customer":"小型展陈设计团队、活动布置公司和独立视频工作室。","problem":"前期沟通常靠二维照片和手画示意，团队难以在同一个空间草模上讨论。","model":"先试按场次收费的草模制作服务，再看是否适合做自助工具。","mvp":"征得客户同意后选两个实际场地，用手机视频和一项已知尺寸建模，让设计师评价可编辑性。","metric":"比较相同场景从拍摄到可讨论草模的耗时、返工量及客户付费意愿。","risk":"场地素材可能敏感，视频质量和已知尺度会影响结果。原型先用于沟通，不用于工程测量。","facts":"项目说明包含相机求解、尺度换算、光照拟合，以及实测、估算和猜测的区分。","sources":[["README 与精度说明","https://github.com/TiElixir/blender-anything#readme"]]},{"repo":"rustyardorg/rustyard","name":"Rustyard","category":"开发工具","stars":"950","forks":"79","license":"MIT","stage":"新项目 · 可试用","summary":"面向 Rust 应用的软件商店与包管理器，提供开放注册表。","idea":"技术团队内部工具目录","pitch":"集中展示公司认可的开发工具、安装方式和版本，减少新人自行找下载链接的时间。","customer":"有跨平台开发环境的中小研发团队和开发者体验负责人。","problem":"工具安装说明分布在文档、聊天和脚本里，新人容易装到过时版本。","model":"按团队收企业目录的集成费，后续试按组织收更新和维护费。","mvp":"用 10 个团队已批准的工具做一份目录，让一次新人入职流程使用它。","metric":"比较安装完成时间、版本不一致次数及团队是否愿意把更多应用纳入目录。","risk":"私有目录、企业账号权限和内部审批属于需验证或补齐的能力，软件分发也要核对签名与供应链。","facts":"README 提供安装和更新、注册表、REST API 与 MCP 服务的说明。","sources":[["项目及文档","https://github.com/rustyardorg/rustyard#readme"],["项目官网","https://rustyard.store/"]]},{"repo":"mirabase/mirabase","name":"Mirabase","category":"自托管","stars":"1044","forks":"51","license":"Apache-2.0","stage":"可自托管 · 已有云服务","summary":"为 AI 助手整理版本化的文件、知识和上下文，可附来源。","idea":"项目制团队的资料交接包","pitch":"为交接频繁的交付团队整理可追溯的项目背景、决定和资料版本。","customer":"软件外包团队、咨询公司和技术实施团队。","problem":"新同事要反复翻聊天、文件与旧方案才能了解项目背景，容易引用过期材料。","model":"按项目收迁移和交接模板费用，验证后提供私有部署维护。","mvp":"挑选一份经授权的已结项资料，做 10 道带原始出处的交接问题，与现有文档检索对照。","metric":"统计引用准确率、事实遗漏和新人独立找到答案的时间。","risk":"已有官方云服务，同类工具竞争较多。私有部署要验证项目隔离、权限和资料更新机制。","facts":"仓库提供可自托管的上下文系统、REST API 和 SDK，官方也提供云端版本。","sources":[["项目与自托管说明","https://github.com/mirabase/mirabase#readme"],["中文 README","https://github.com/mirabase/mirabase/blob/main/README.zh-CN.md"]]},{"repo":"ggml-org/llama.cpp","name":"llama.cpp","category":"AI 工具","stars":"140049","forks":"27536","license":"MIT","stage":"已提供公开版本","summary":"在多种硬件上运行量化语言模型。","idea":"离线文档问答盒子","pitch":"文档和访问权限难出内网。可以先验证离线文档问答盒子能否改善这一步。","customer":"内网办公团队。","problem":"文档和访问权限难出内网。","model":"先以单场景付费试点核算实际模型、标注和人工复核成本，需求稳定后再试订阅。","mvp":"用两台已有电脑对同一批内部问答做速度和准确性测试。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"模型权重的许可另查，低内存机器需验证速度。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为在多种硬件上运行量化语言模型。","sources":[["仓库功能与 README","https://github.com/ggml-org/llama.cpp#readme"],["许可与源文件","https://github.com/ggml-org/llama.cpp"],["发布记录","https://github.com/ggml-org/llama.cpp/releases"]]},{"repo":"ollama/ollama","name":"Ollama","category":"AI 工具","stars":"190916","forks":"19763","license":"MIT","stage":"已提供公开版本","summary":"在本机拉取和运行语言模型并提供接口。","idea":"门店本地模型部署服务","pitch":"门店设备型号各异，模型安装难维护。可以先验证门店本地模型部署服务能否改善这一步。","customer":"连锁店信息化团队。","problem":"门店设备型号各异，模型安装难维护。","model":"先以单场景付费试点核算实际模型、标注和人工复核成本，需求稳定后再试订阅。","mvp":"选两款门店电脑，验证安装、断网运行和恢复。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"CPU/GPU 规格、模型许可证和升级成本需核查。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为在本机拉取和运行语言模型并提供接口。","sources":[["仓库功能与 README","https://github.com/ollama/ollama#readme"],["许可与源文件","https://github.com/ollama/ollama"],["发布记录","https://github.com/ollama/ollama/releases"]]},{"repo":"vllm-project/vllm","name":"vLLM","category":"AI 工具","stars":"99249","forks":"26551","license":"Apache-2.0","stage":"已提供公开版本","summary":"为语言模型提供高吞吐的推理服务。","idea":"企业推理成本评估","pitch":"同一批请求在不同部署方案上的 GPU 成本难比较。可以先验证企业推理成本评估能否改善这一步。","customer":"自建模型服务的技术团队。","problem":"同一批请求在不同部署方案上的 GPU 成本难比较。","model":"先以单场景付费试点核算实际模型、标注和人工复核成本，需求稳定后再试订阅。","mvp":"用客户的代表性请求回放并记录吞吐与尾延迟。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"需要真实负载和目标 GPU，模型兼容性有限。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为为语言模型提供高吞吐的推理服务。","sources":[["仓库功能与 README","https://github.com/vllm-project/vllm#readme"],["许可与源文件","https://github.com/vllm-project/vllm"],["发布记录","https://github.com/vllm-project/vllm/releases"]]},{"repo":"huggingface/transformers","name":"Transformers","category":"AI 工具","stars":"170078","forks":"35553","license":"Apache-2.0","stage":"已提供公开版本","summary":"提供预训练模型加载和推理训练工具。","idea":"垂直文档分类试点","pitch":"工单和附件需要手动分配类别。可以先验证垂直文档分类试点能否改善这一步。","customer":"归档与质检团队。","problem":"工单和附件需要手动分配类别。","model":"先以单场景付费试点核算实际模型、标注和人工复核成本，需求稳定后再试订阅。","mvp":"取一套脱敏样本训练小规模基准，与人工标签交叉核验。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"模型以及训练数据分别核对授权。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为提供预训练模型加载和推理训练工具。","sources":[["仓库功能与 README","https://github.com/huggingface/transformers#readme"],["许可与源文件","https://github.com/huggingface/transformers"],["发布记录","https://github.com/huggingface/transformers/releases"]]},{"repo":"huggingface/diffusers","name":"Diffusers","category":"AI 工具","stars":"35150","forks":"7604","license":"Apache-2.0","stage":"已提供公开版本","summary":"为扩散模型提供生成、编辑和推理流水线。","idea":"商品图背景制作流程","pitch":"商品拍完后不同渠道要不同尺寸和场景。可以先验证商品图背景制作流程能否改善这一步。","customer":"有自有图片的卖家。","problem":"商品拍完后不同渠道要不同尺寸和场景。","model":"先以单场景付费试点核算实际模型、标注和人工复核成本，需求稳定后再试订阅。","mvp":"用十组自有商品图试做背景和尺寸变体并统计返工。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"模型权重、输入素材和输出用途均需查权限。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为为扩散模型提供生成、编辑和推理流水线。","sources":[["仓库功能与 README","https://github.com/huggingface/diffusers#readme"],["许可与源文件","https://github.com/huggingface/diffusers"],["发布记录","https://github.com/huggingface/diffusers/releases"]]},{"repo":"openai/whisper","name":"Whisper","category":"AI 工具","stars":"115236","forks":"13973","license":"MIT","stage":"已提供公开版本","summary":"支持多语言自动语音识别和音频转写。","idea":"访谈转写与交付服务","pitch":"访谈音频整理耗时且有专有名词。可以先验证访谈转写与交付服务能否改善这一步。","customer":"纪录片和市场研究小团队。","problem":"访谈音频整理耗时且有专有名词。","model":"先以单场景付费试点核算实际模型、标注和人工复核成本，需求稳定后再试订阅。","mvp":"对三段已授权访谈比较人工校对耗时和专名错误。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"噪声、口音和罕见人名影响效果。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为支持多语言自动语音识别和音频转写。","sources":[["仓库功能与 README","https://github.com/openai/whisper#readme"],["许可与源文件","https://github.com/openai/whisper"],["发布记录","https://github.com/openai/whisper/releases"]]},{"repo":"ggml-org/whisper.cpp","name":"whisper.cpp","category":"AI 工具","stars":"56310","forks":"6432","license":"MIT","stage":"已提供公开版本","summary":"把 Whisper 转写部署到本机或受限设备。","idea":"离线字幕工作站","pitch":"音频文件不便上传到公共服务。可以先验证离线字幕工作站能否改善这一步。","customer":"有敏感音视频的剪辑团队。","problem":"音频文件不便上传到公共服务。","model":"先以单场景付费试点核算实际模型、标注和人工复核成本，需求稳定后再试订阅。","mvp":"用目标剪辑电脑测试一小时转写、修订时间和稳定性。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"目标设备速度、功耗和词汇准确率待验证。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为把 Whisper 转写部署到本机或受限设备。","sources":[["仓库功能与 README","https://github.com/ggml-org/whisper.cpp#readme"],["许可与源文件","https://github.com/ggml-org/whisper.cpp"],["发布记录","https://github.com/ggml-org/whisper.cpp/releases"]]},{"repo":"SYSTRAN/faster-whisper","name":"faster-whisper","category":"AI 工具","stars":"27672","forks":"2431","license":"MIT","stage":"已提供公开版本","summary":"基于 CTranslate2 加速 Whisper 推理。","idea":"批量音频归档转写","pitch":"积压音频迟迟没有可检索的文字。可以先验证批量音频归档转写能否改善这一步。","customer":"拥有历史录音的内容机构。","problem":"积压音频迟迟没有可检索的文字。","model":"先以单场景付费试点核算实际模型、标注和人工复核成本，需求稳定后再试订阅。","mvp":"用同一组录音比较 GPU 耗时、批处理失败率与复核时间。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"硬件依赖、长音频断句与说话人分离需另测。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为基于 CTranslate2 加速 Whisper 推理。","sources":[["仓库功能与 README","https://github.com/SYSTRAN/faster-whisper#readme"],["许可与源文件","https://github.com/SYSTRAN/faster-whisper"],["发布记录","https://github.com/SYSTRAN/faster-whisper/releases"]]},{"repo":"PaddlePaddle/PaddleOCR","name":"PaddleOCR","category":"AI 工具","stars":"94776","forks":"11841","license":"Apache-2.0","stage":"已提供公开版本","summary":"提供文字识别与文档解析工具。","idea":"票据录入辅助","pitch":"手工登记字段慢且容易写错。可以先验证票据录入辅助能否改善这一步。","customer":"票据类型固定的零售财务团队。","problem":"手工登记字段慢且容易写错。","model":"先以单场景付费试点核算实际模型、标注和人工复核成本，需求稳定后再试订阅。","mvp":"选一种票据，核对二十张脱敏图片的字段正确率。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"复杂版式和印章遮挡需要人工复核。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为提供文字识别与文档解析工具。","sources":[["仓库功能与 README","https://github.com/PaddlePaddle/PaddleOCR#readme"],["许可与源文件","https://github.com/PaddlePaddle/PaddleOCR"],["发布记录","https://github.com/PaddlePaddle/PaddleOCR/releases"]]},{"repo":"opencv/opencv","name":"OpenCV","category":"AI 工具","stars":"92123","forks":"57183","license":"Apache-2.0","stage":"已提供公开版本","summary":"提供图像处理和计算机视觉算法。","idea":"固定工位的外观检查","pitch":"标签贴歪或漏贴主要靠人工发现。可以先验证固定工位的外观检查能否改善这一步。","customer":"小型包装生产商。","problem":"标签贴歪或漏贴主要靠人工发现。","model":"先以单场景付费试点核算实际模型、标注和人工复核成本，需求稳定后再试订阅。","mvp":"在一个固定光照工位试测良品和问题样本。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"光照和相机安装决定效果，不能代替正式质检。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为提供图像处理和计算机视觉算法。","sources":[["仓库功能与 README","https://github.com/opencv/opencv#readme"],["许可与源文件","https://github.com/opencv/opencv"],["发布记录","https://github.com/opencv/opencv/releases"]]},{"repo":"Comfy-Org/ComfyUI","name":"ComfyUI","category":"AI 工具","stars":"152271","forks":"18367","license":"GPL-3.0","stage":"已提供公开版本","summary":"将图片生成和编辑组织为节点工作流。","idea":"设计团队批处理模板","pitch":"每次生成都要重新记录模型和参数。可以先验证设计团队批处理模板能否改善这一步。","customer":"频繁制作同类素材的设计工作室。","problem":"每次生成都要重新记录模型和参数。","model":"先以单场景付费试点核算实际模型、标注和人工复核成本，需求稳定后再试订阅。","mvp":"做一个已授权素材的固定模板，比较输出一致性和返工。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"第三方节点和模型的许可证与供应链须逐项核查。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为将图片生成和编辑组织为节点工作流。","sources":[["仓库功能与 README","https://github.com/Comfy-Org/ComfyUI#readme"],["许可与源文件","https://github.com/Comfy-Org/ComfyUI"],["发布记录","https://github.com/Comfy-Org/ComfyUI/releases"]]},{"repo":"langchain-ai/langchain","name":"LangChain","category":"AI 工具","stars":"151020","forks":"25351","license":"MIT","stage":"已提供公开版本","summary":"连接语言模型、检索和应用逻辑。","idea":"质检问答原型组件","pitch":"模型调用、资料检索和来源标注散落在代码中。可以先验证质检问答原型组件能否改善这一步。","customer":"有文档交付流程的软件团队。","problem":"模型调用、资料检索和来源标注散落在代码中。","model":"先以单场景付费试点核算实际模型、标注和人工复核成本，需求稳定后再试订阅。","mvp":"实现只读问答原型，用真实问题核对引用准确度。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"依赖更新快，外发数据需控制访问范围。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为连接语言模型、检索和应用逻辑。","sources":[["仓库功能与 README","https://github.com/langchain-ai/langchain#readme"],["许可与源文件","https://github.com/langchain-ai/langchain"],["发布记录","https://github.com/langchain-ai/langchain/releases"]]},{"repo":"langchain-ai/langgraph","name":"LangGraph","category":"AI 工具","stars":"46591","forks":"8130","license":"MIT","stage":"已提供公开版本","summary":"用于构建有状态的模型流程。","idea":"带人审的报价准备流程","pitch":"收集报价信息时漏项且无法看到处理进度。可以先验证带人审的报价准备流程能否改善这一步。","customer":"有标准报价模板的服务商。","problem":"收集报价信息时漏项且无法看到处理进度。","model":"先以单场景付费试点核算实际模型、标注和人工复核成本，需求稳定后再试订阅。","mvp":"用历史询价回放检查停在正确审核节点的比例。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"金额和报价条款需业务人员确认。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为用于构建有状态的模型流程。","sources":[["仓库功能与 README","https://github.com/langchain-ai/langgraph#readme"],["许可与源文件","https://github.com/langchain-ai/langgraph"],["发布记录","https://github.com/langchain-ai/langgraph/releases"]]},{"repo":"run-llama/llama_index","name":"LlamaIndex","category":"AI 工具","stars":"53321","forks":"8871","license":"MIT","stage":"已提供公开版本","summary":"面向模型应用提供数据索引和检索组件。","idea":"产品手册多版本检索","pitch":"客服容易引用已下线型号的手册。可以先验证产品手册多版本检索能否改善这一步。","customer":"产品迭代快的设备厂。","problem":"客服容易引用已下线型号的手册。","model":"先以单场景付费试点核算实际模型、标注和人工复核成本，需求稳定后再试订阅。","mvp":"对两代手册测版本选择、来源引用和答错率。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"必须显式处理版本权限和过期文档。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为面向模型应用提供数据索引和检索组件。","sources":[["仓库功能与 README","https://github.com/run-llama/llama_index#readme"],["许可与源文件","https://github.com/run-llama/llama_index"],["发布记录","https://github.com/run-llama/llama_index/releases"]]},{"repo":"docling-project/docling","name":"Docling","category":"AI 工具","stars":"72235","forks":"5673","license":"MIT","stage":"已提供公开版本","summary":"解析 PDF 等文档并保留布局和表格结构。","idea":"技术文档转换外包服务","pitch":"扫描件表格和章节层级难以批量提取。可以先验证技术文档转换外包服务能否改善这一步。","customer":"整理长篇规范的工程团队。","problem":"扫描件表格和章节层级难以批量提取。","model":"先以单场景付费试点核算实际模型、标注和人工复核成本，需求稳定后再试订阅。","mvp":"对二十份授权文档比较表格保真与人工修订时间。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"扫描质量和复杂表格影响输出。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为解析 PDF 等文档并保留布局和表格结构。","sources":[["仓库功能与 README","https://github.com/docling-project/docling#readme"],["许可与源文件","https://github.com/docling-project/docling"],["发布记录","https://github.com/docling-project/docling/releases"]]},{"repo":"pytorch/pytorch","name":"PyTorch","category":"AI 工具","stars":"106218","forks":"30343","license":"BSD-style","stage":"已提供公开版本","summary":"提供张量和深度学习训练推理工具。","idea":"行业模型适配服务","pitch":"现成模型难以覆盖特有缺陷。可以先验证行业模型适配服务能否改善这一步。","customer":"有标注数据的制造质检团队。","problem":"现成模型难以覆盖特有缺陷。","model":"先以单场景付费试点核算实际模型、标注和人工复核成本，需求稳定后再试订阅。","mvp":"只做一个缺陷类别，按工况拆分测试并与现行流程比较。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"训练数据质量和部署成本决定可用性。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为提供张量和深度学习训练推理工具。","sources":[["仓库功能与 README","https://github.com/pytorch/pytorch#readme"],["许可与源文件","https://github.com/pytorch/pytorch#license"],["发布记录","https://github.com/pytorch/pytorch/releases"]]},{"repo":"ml-explore/mlx","name":"MLX","category":"AI 工具","stars":"29573","forks":"2566","license":"MIT","stage":"已提供公开版本","summary":"面向 Apple Silicon 的数组与机器学习框架。","idea":"Mac 本地模型顾问服务","pitch":"私有数据的原型往往依赖云端计算。可以先验证Mac 本地模型顾问服务能否改善这一步。","customer":"使用 Apple Silicon 的小工作室。","problem":"私有数据的原型往往依赖云端计算。","model":"先以单场景付费试点核算实际模型、标注和人工复核成本，需求稳定后再试订阅。","mvp":"选择目标 Mac，测内存需求、速度和可复现性。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"硬件平台限定，模型组件需独立检查。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为面向 Apple Silicon 的数组与机器学习框架。","sources":[["仓库功能与 README","https://github.com/ml-explore/mlx#readme"],["许可与源文件","https://github.com/ml-explore/mlx"],["发布记录","https://github.com/ml-explore/mlx/releases"]]},{"repo":"explosion/spaCy","name":"spaCy","category":"AI 工具","stars":"34157","forks":"4768","license":"MIT","stage":"已提供公开版本","summary":"提供自然语言分析和实体识别工具。","idea":"客服工单实体提取","pitch":"手动摘录工单中的型号和问题类型耗时。可以先验证客服工单实体提取能否改善这一步。","customer":"有大量标准产品名的售后团队。","problem":"手动摘录工单中的型号和问题类型耗时。","model":"先以单场景付费试点核算实际模型、标注和人工复核成本，需求稳定后再试订阅。","mvp":"用一批脱敏工单测试实体标记和遗漏率。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"中文型号、缩写和口语需要标注验证。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为提供自然语言分析和实体识别工具。","sources":[["仓库功能与 README","https://github.com/explosion/spaCy#readme"],["许可与源文件","https://github.com/explosion/spaCy"],["发布记录","https://github.com/explosion/spaCy/releases"]]},{"repo":"nextcloud/server","name":"Nextcloud","category":"自托管","stars":"37933","forks":"5507","license":"AGPL-3.0","stage":"已提供公开版本","summary":"提供自托管文件同步和共享。","idea":"项目文件交接空间","pitch":"临时网盘链接和交接目录容易失效。可以先验证项目文件交接空间能否改善这一步。","customer":"小型工程或设计团队。","problem":"临时网盘链接和交接目录容易失效。","model":"先按一次部署或数据迁移收费，维护、备份与升级按服务范围另报价。","mvp":"迁移一个结项项目并做备份恢复演练。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"维护、升级、外链权限与备份有持续成本。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为提供自托管文件同步和共享。","sources":[["仓库功能与 README","https://github.com/nextcloud/server#readme"],["许可与源文件","https://github.com/nextcloud/server"],["发布记录","https://github.com/nextcloud/server/releases"]]},{"repo":"immich-app/immich","name":"Immich","category":"自托管","stars":"123310","forks":"8003","license":"AGPL-3.0","stage":"已提供公开版本","summary":"自托管照片和视频备份及浏览。","idea":"工作室私有素材备份","pitch":"照片分散在手机和外置磁盘。可以先验证工作室私有素材备份能否改善这一步。","customer":"有自有拍摄素材的工作室。","problem":"照片分散在手机和外置磁盘。","model":"先按一次部署或数据迁移收费，维护、备份与升级按服务范围另报价。","mvp":"用一个季度的授权素材测试导入、查找和恢复。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"真实容量、备份恢复与隐私需预演。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为自托管照片和视频备份及浏览。","sources":[["仓库功能与 README","https://github.com/immich-app/immich#readme"],["许可与源文件","https://github.com/immich-app/immich"],["发布记录","https://github.com/immich-app/immich/releases"]]},{"repo":"jellyfin/jellyfin","name":"Jellyfin","category":"自托管","stars":"60754","forks":"6024","license":"GPL-2.0","stage":"已提供公开版本","summary":"管理自有媒体并流式播放。","idea":"机构内部视频资料库","pitch":"老视频难找，设备播放兼容性差。可以先验证机构内部视频资料库能否改善这一步。","customer":"有内部培训视频的团队。","problem":"老视频难找，设备播放兼容性差。","model":"先按一次部署或数据迁移收费，维护、备份与升级按服务范围另报价。","mvp":"用授权样片在三种目标设备上测试播放。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"内容分发权、转码容量和权限需要检查。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为管理自有媒体并流式播放。","sources":[["仓库功能与 README","https://github.com/jellyfin/jellyfin#readme"],["许可与源文件","https://github.com/jellyfin/jellyfin"],["发布记录","https://github.com/jellyfin/jellyfin/releases"]]},{"repo":"navidrome/navidrome","name":"Navidrome","category":"自托管","stars":"25457","forks":"1913","license":"GPL-3.0","stage":"已提供公开版本","summary":"提供面向自有音乐库的流媒体服务。","idea":"授权音乐样本试听库","pitch":"授权选曲资料散落，交接试听不便。可以先验证授权音乐样本试听库能否改善这一步。","customer":"小型唱片工作室。","problem":"授权选曲资料散落，交接试听不便。","model":"先按一次部署或数据迁移收费，维护、备份与升级按服务范围另报价。","mvp":"导入自有样本，验证按标签查找与客户试听。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"授权范围、开放访问和编码兼容性需核对。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为提供面向自有音乐库的流媒体服务。","sources":[["仓库功能与 README","https://github.com/navidrome/navidrome#readme"],["许可与源文件","https://github.com/navidrome/navidrome"],["发布记录","https://github.com/navidrome/navidrome/releases"]]},{"repo":"paperless-ngx/paperless-ngx","name":"Paperless-ngx","category":"自托管","stars":"49506","forks":"3559","license":"GPL-3.0","stage":"已提供公开版本","summary":"自托管扫描件 OCR 和文档归档。","idea":"合同与回执归档实施","pitch":"纸质资料电子化后很难全文查找。可以先验证合同与回执归档实施能否改善这一步。","customer":"文书量大的小企业。","problem":"纸质资料电子化后很难全文查找。","model":"先按一次部署或数据迁移收费，维护、备份与升级按服务范围另报价。","mvp":"先选一类授权单据，测试检索命中和恢复。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"OCR 错字、访问分权和留存管理需明确。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为自托管扫描件 OCR 和文档归档。","sources":[["仓库功能与 README","https://github.com/paperless-ngx/paperless-ngx#readme"],["许可与源文件","https://github.com/paperless-ngx/paperless-ngx"],["发布记录","https://github.com/paperless-ngx/paperless-ngx/releases"]]},{"repo":"go-gitea/gitea","name":"Gitea","category":"自托管","stars":"59734","forks":"7538","license":"MIT","stage":"已提供公开版本","summary":"自托管 Git 仓库、评审和问题管理。","idea":"内网代码协作迁移","pitch":"代码与工单散落在多个服务。可以先验证内网代码协作迁移能否改善这一步。","customer":"有本地交付限制的外包团队。","problem":"代码与工单散落在多个服务。","model":"先按一次部署或数据迁移收费，维护、备份与升级按服务范围另报价。","mvp":"迁移两个低风险仓库，核验权限、历史和备份。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"升级与账号单点登录需预先试验。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为自托管 Git 仓库、评审和问题管理。","sources":[["仓库功能与 README","https://github.com/go-gitea/gitea#readme"],["许可与源文件","https://github.com/go-gitea/gitea"],["发布记录","https://github.com/go-gitea/gitea/releases"]]},{"repo":"dani-garcia/vaultwarden","name":"Vaultwarden","category":"自托管","stars":"72983","forks":"3661","license":"AGPL-3.0","stage":"已提供公开版本","summary":"兼容 Bitwarden 客户端的自托管服务端。","idea":"小团队凭据管理实施","pitch":"公共服务账号常通过聊天交接。可以先验证小团队凭据管理实施能否改善这一步。","customer":"有账户交接需求的技术团队。","problem":"公共服务账号常通过聊天交接。","model":"先按一次部署或数据迁移收费，维护、备份与升级按服务范围另报价。","mvp":"用非生产样例做权限、找回和恢复演练。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"安全维护要求高，先评估是否应选官方商业支持。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为兼容 Bitwarden 客户端的自托管服务端。","sources":[["仓库功能与 README","https://github.com/dani-garcia/vaultwarden#readme"],["许可与源文件","https://github.com/dani-garcia/vaultwarden"],["发布记录","https://github.com/dani-garcia/vaultwarden/releases"]]},{"repo":"miniflux/v2","name":"Miniflux","category":"自托管","stars":"10054","forks":"1003","license":"Apache-2.0","stage":"已提供公开版本","summary":"提供轻量的自托管 RSS 阅读器。","idea":"行业公告订阅台","pitch":"多个网站的新公告需要手动查找。可以先验证行业公告订阅台能否改善这一步。","customer":"采购和市场调研团队。","problem":"多个网站的新公告需要手动查找。","model":"先按一次部署或数据迁移收费，维护、备份与升级按服务范围另报价。","mvp":"接入十个公开订阅源并逐周统计漏读。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"无 RSS 的站点需要额外且合规的数据接入。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为提供轻量的自托管 RSS 阅读器。","sources":[["仓库功能与 README","https://github.com/miniflux/v2#readme"],["许可与源文件","https://github.com/miniflux/v2"],["发布记录","https://github.com/miniflux/v2/releases"]]},{"repo":"FreshRSS/FreshRSS","name":"FreshRSS","category":"自托管","stars":"16827","forks":"1418","license":"AGPL-3.0","stage":"已提供公开版本","summary":"自托管多用户 RSS 聚合。","idea":"编辑部选题订阅","pitch":"编辑分头找信息并重复筛选。可以先验证编辑部选题订阅能否改善这一步。","customer":"小型垂直媒体。","problem":"编辑分头找信息并重复筛选。","model":"先按一次部署或数据迁移收费，维护、备份与升级按服务范围另报价。","mvp":"导入一个主题的公开 RSS，比较发现时间。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"转载和公开摘要分别核对来源权利。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为自托管多用户 RSS 聚合。","sources":[["仓库功能与 README","https://github.com/FreshRSS/FreshRSS#readme"],["许可与源文件","https://github.com/FreshRSS/FreshRSS"],["发布记录","https://github.com/FreshRSS/FreshRSS/releases"]]},{"repo":"binwiederhier/ntfy","name":"ntfy","category":"自托管","stars":"36236","forks":"1822","license":"Apache-2.0","stage":"已提供公开版本","summary":"以 HTTP 接口发送通知，可自托管。","idea":"设备维护状态提醒","pitch":"状态变化常埋在日志或分散渠道。可以先验证设备维护状态提醒能否改善这一步。","customer":"维护门店和自有设备的团队。","problem":"状态变化常埋在日志或分散渠道。","model":"先按一次部署或数据迁移收费，维护、备份与升级按服务范围另报价。","mvp":"用自有测试设备发送通知，测到达率和误报。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"移动平台后台推送和隐私配置需核验。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为以 HTTP 接口发送通知，可自托管。","sources":[["仓库功能与 README","https://github.com/binwiederhier/ntfy#readme"],["许可与源文件","https://github.com/binwiederhier/ntfy"],["发布记录","https://github.com/binwiederhier/ntfy/releases"]]},{"repo":"louislam/uptime-kuma","name":"Uptime Kuma","category":"自托管","stars":"95768","forks":"9002","license":"MIT","stage":"已提供公开版本","summary":"自托管网站与服务可用性监控。","idea":"小商家网站维护报告","pitch":"客户常在访客投诉后才知道站点故障。可以先验证小商家网站维护报告能否改善这一步。","customer":"维护多家独立站的服务商。","problem":"客户常在访客投诉后才知道站点故障。","model":"先按一次部署或数据迁移收费，维护、备份与升级按服务范围另报价。","mvp":"监测获授权的五个网站，核对告警和恢复时间。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"单监测点误报与公网访问限制需处理。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为自托管网站与服务可用性监控。","sources":[["仓库功能与 README","https://github.com/louislam/uptime-kuma#readme"],["许可与源文件","https://github.com/louislam/uptime-kuma"],["发布记录","https://github.com/louislam/uptime-kuma/releases"]]},{"repo":"amir20/dozzle","name":"Dozzle","category":"自托管","stars":"15188","forks":"690","license":"MIT","stage":"已提供公开版本","summary":"为容器提供日志浏览界面。","idea":"私有化应用交付诊断面板","pitch":"现场故障排查缺少可读且统一的日志入口。可以先验证私有化应用交付诊断面板能否改善这一步。","customer":"维护容器化应用的小团队。","problem":"现场故障排查缺少可读且统一的日志入口。","model":"先按一次部署或数据迁移收费，维护、备份与升级按服务范围另报价。","mvp":"只作用于测试容器，比较定位故障所需时间。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"日志脱敏与容器访问权限要限定。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为为容器提供日志浏览界面。","sources":[["仓库功能与 README","https://github.com/amir20/dozzle#readme"],["许可与源文件","https://github.com/amir20/dozzle"],["发布记录","https://github.com/amir20/dozzle/releases"]]},{"repo":"syncthing/syncthing","name":"Syncthing","category":"自托管","stars":"91936","forks":"5698","license":"MPL-2.0","stage":"已提供公开版本","summary":"在设备间同步文件。","idea":"独立门店资料同步配置","pitch":"促销和资料文件更新后不易保持一致。可以先验证独立门店资料同步配置能否改善这一步。","customer":"有多台店内设备的小商户。","problem":"促销和资料文件更新后不易保持一致。","model":"先按一次部署或数据迁移收费，维护、备份与升级按服务范围另报价。","mvp":"试两家门店的只读资料和冲突恢复。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"同步本身不等于备份，需测试误删恢复。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为在设备间同步文件。","sources":[["仓库功能与 README","https://github.com/syncthing/syncthing#readme"],["许可与源文件","https://github.com/syncthing/syncthing"],["发布记录","https://github.com/syncthing/syncthing/releases"]]},{"repo":"BookStackApp/BookStack","name":"BookStack","category":"自托管","stars":"19180","forks":"2436","license":"MIT","stage":"已提供公开版本","summary":"以书籍、章节和页面组织知识库。","idea":"连锁门店操作手册站","pitch":"旧规程仍在群内流传，新员工无法确认版本。可以先验证连锁门店操作手册站能否改善这一步。","customer":"依赖标准操作流程的门店。","problem":"旧规程仍在群内流传，新员工无法确认版本。","model":"先按一次部署或数据迁移收费，维护、备份与升级按服务范围另报价。","mvp":"录入十条经确认的流程并测检索与更新。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"多人编辑和权限治理需要配套负责人。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为以书籍、章节和页面组织知识库。","sources":[["仓库功能与 README","https://github.com/BookStackApp/BookStack#readme"],["许可与源文件","https://github.com/BookStackApp/BookStack"],["发布记录","https://github.com/BookStackApp/BookStack/releases"]]},{"repo":"advplyr/audiobookshelf","name":"Audiobookshelf","category":"自托管","stars":"15394","forks":"1350","license":"GPL-3.0","stage":"已提供公开版本","summary":"自托管有声书和播客管理播放。","idea":"授权课程音频资料库","pitch":"学员看不到长音频的章节和收听进度。可以先验证授权课程音频资料库能否改善这一步。","customer":"拥有自制音频的培训机构。","problem":"学员看不到长音频的章节和收听进度。","model":"先按一次部署或数据迁移收费，维护、备份与升级按服务范围另报价。","mvp":"用三门授权课程核验章节导航和断点续播。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"外部账号访问、版权和付费接入需单独设计。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为自托管有声书和播客管理播放。","sources":[["仓库功能与 README","https://github.com/advplyr/audiobookshelf#readme"],["许可与源文件","https://github.com/advplyr/audiobookshelf"],["发布记录","https://github.com/advplyr/audiobookshelf/releases"]]},{"repo":"actualbudget/actual","name":"Actual Budget","category":"自托管","stars":"30966","forks":"3530","license":"MIT","stage":"已提供公开版本","summary":"提供本地优先的预算管理和同步。","idea":"家庭记账部署与培训","pitch":"现有预算表难以维持账户分类。可以先验证家庭记账部署与培训能否改善这一步。","customer":"个人财务整理与咨询服务商。","problem":"现有预算表难以维持账户分类。","model":"先按一次部署或数据迁移收费，维护、备份与升级按服务范围另报价。","mvp":"用自愿提供的样例或虚拟账目测导入与月结。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"银行同步覆盖和隐私保护存在地域差异。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为提供本地优先的预算管理和同步。","sources":[["仓库功能与 README","https://github.com/actualbudget/actual#readme"],["许可与源文件","https://github.com/actualbudget/actual"],["发布记录","https://github.com/actualbudget/actual/releases"]]},{"repo":"opf/openproject","name":"OpenProject","category":"自托管","stars":"18502","forks":"3981","license":"GPL-3.0","stage":"已提供公开版本","summary":"提供项目协作和计划管理。","idea":"工程团队里程碑协作实施","pitch":"计划调整后多个表格版本难同步。可以先验证工程团队里程碑协作实施能否改善这一步。","customer":"做跨部门交付的企业。","problem":"计划调整后多个表格版本难同步。","model":"先按一次部署或数据迁移收费，维护、备份与升级按服务范围另报价。","mvp":"只用一个实际项目验证责任人、时间表和汇报。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"社区版与企业功能边界需要先确认。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为提供项目协作和计划管理。","sources":[["仓库功能与 README","https://github.com/opf/openproject#readme"],["许可与源文件","https://github.com/opf/openproject"],["发布记录","https://github.com/opf/openproject/releases"]]},{"repo":"calcom/cal.diy","name":"Cal.diy","category":"自托管","stars":"50983","forks":"15974","license":"MIT","stage":"已提供公开版本","summary":"提供在线预约与团队排程。","idea":"本地服务商预约配置","pitch":"反复确认可用时段增加沟通。可以先验证本地服务商预约配置能否改善这一步。","customer":"小型咨询和预约型服务商。","problem":"反复确认可用时段增加沟通。","model":"先按一次部署或数据迁移收费，维护、备份与升级按服务范围另报价。","mvp":"测试一项非敏感业务的预约改期和提醒。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"第三方日历集成、品牌使用和提醒投递需要单独确认。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为提供在线预约与团队排程。","sources":[["仓库功能与 README","https://github.com/calcom/cal.diy#readme"],["许可与源文件","https://github.com/calcom/cal.diy"],["发布记录","https://github.com/calcom/cal.diy/releases"]]},{"repo":"linkwarden/linkwarden","name":"Linkwarden","category":"自托管","stars":"20735","forks":"928","license":"AGPL-3.0","stage":"已提供公开版本","summary":"自托管链接收藏、共享与保存。","idea":"调研团队共享链接库","pitch":"参考网页内容变更且找不到上次查看的版本。可以先验证调研团队共享链接库能否改善这一步。","customer":"多人做资料核验的研究团队。","problem":"参考网页内容变更且找不到上次查看的版本。","model":"先按一次部署或数据迁移收费，维护、备份与升级按服务范围另报价。","mvp":"用一套授权公开资料测试归档与检索准确度。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"保存第三方网页需要区分访问与再分发权利。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为自托管链接收藏、共享与保存。","sources":[["仓库功能与 README","https://github.com/linkwarden/linkwarden#readme"],["许可与源文件","https://github.com/linkwarden/linkwarden"],["发布记录","https://github.com/linkwarden/linkwarden/releases"]]},{"repo":"fastapi/fastapi","name":"FastAPI","category":"开发工具","stars":"105605","forks":"10410","license":"MIT","stage":"已提供公开版本","summary":"构建有类型验证和接口文档的 Python API。","idea":"旧业务接口整理服务","pitch":"数据交换靠手工表格，容易出现字段不一致。可以先验证旧业务接口整理服务能否改善这一步。","customer":"只有人工导出入口的小企业。","problem":"数据交换靠手工表格，容易出现字段不一致。","model":"按一次配置或迁移项目收费，把培训和后续维护单独报价。","mvp":"为一类授权数据实现只读接口与样例文档。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"身份、权限和部署运维需一并交付。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为构建有类型验证和接口文档的 Python API。","sources":[["仓库功能与 README","https://github.com/fastapi/fastapi#readme"],["许可与源文件","https://github.com/fastapi/fastapi"],["发布记录","https://github.com/fastapi/fastapi/releases"]]},{"repo":"django/django","name":"Django","category":"开发工具","stars":"90272","forks":"34513","license":"BSD-3-Clause","stage":"源码可查 · 试用需验证","summary":"包含后台、数据模型和表单的 Web 框架。","idea":"内部审批工具原型","pitch":"审批记录与责任人无法集中查找。可以先验证内部审批工具原型能否改善这一步。","customer":"仍用表格跟进审批的团队。","problem":"审批记录与责任人无法集中查找。","model":"按一次配置或迁移项目收费，把培训和后续维护单独报价。","mvp":"做一个低风险审批表，测处理时间和可追溯性。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"需要业务人员定义访问范围和留存要求。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为包含后台、数据模型和表单的 Web 框架。","sources":[["仓库功能与 README","https://github.com/django/django#readme"],["许可与源文件","https://github.com/django/django"]]},{"repo":"rails/rails","name":"Ruby on Rails","category":"开发工具","stars":"59139","forks":"22433","license":"MIT","stage":"已提供公开版本","summary":"提供数据库驱动的全栈 Web 应用框架。","idea":"小团队业务后台交付","pitch":"多个分散脚本难让运营直接使用。可以先验证小团队业务后台交付能否改善这一步。","customer":"做轻量运营工具的工作室。","problem":"多个分散脚本难让运营直接使用。","model":"按一次配置或迁移项目收费，把培训和后续维护单独报价。","mvp":"用一项对账或库存任务验证后台交互和维护周期。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"现有技术栈和运维能力影响迁移成本。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为提供数据库驱动的全栈 Web 应用框架。","sources":[["仓库功能与 README","https://github.com/rails/rails#readme"],["许可与源文件","https://github.com/rails/rails"],["发布记录","https://github.com/rails/rails/releases"]]},{"repo":"laravel/framework","name":"Laravel","category":"开发工具","stars":"35429","forks":"12205","license":"MIT","stage":"已提供公开版本","summary":"为 PHP 应用提供路由、队列和数据库组件。","idea":"现有 PHP 商家后台翻新","pitch":"旧系统新增报表和权限调整困难。可以先验证现有 PHP 商家后台翻新能否改善这一步。","customer":"已有 PHP 应用的服务商。","problem":"旧系统新增报表和权限调整困难。","model":"按一次配置或迁移项目收费，把培训和后续维护单独报价。","mvp":"先替换一个报表功能并保留现有数据边界。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"生产改造需兼容旧数据与身份系统。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为为 PHP 应用提供路由、队列和数据库组件。","sources":[["仓库功能与 README","https://github.com/laravel/framework#readme"],["许可与源文件","https://github.com/laravel/framework"],["发布记录","https://github.com/laravel/framework/releases"]]},{"repo":"nuxt/nuxt","name":"Nuxt","category":"开发工具","stars":"61142","forks":"5858","license":"MIT","stage":"已提供公开版本","summary":"基于 Vue 构建前端与服务端渲染应用。","idea":"产品文档站模板","pitch":"文档导航和多语言维护占用研发时间。可以先验证产品文档站模板能否改善这一步。","customer":"有多版本文档的产品团队。","problem":"文档导航和多语言维护占用研发时间。","model":"按一次配置或迁移项目收费，把培训和后续维护单独报价。","mvp":"为一种产品构建中文版与英文版并测发布时长。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"内容流程、托管和缓存策略需匹配现有站点。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为基于 Vue 构建前端与服务端渲染应用。","sources":[["仓库功能与 README","https://github.com/nuxt/nuxt#readme"],["许可与源文件","https://github.com/nuxt/nuxt"],["发布记录","https://github.com/nuxt/nuxt/releases"]]},{"repo":"sveltejs/kit","name":"SvelteKit","category":"开发工具","stars":"20959","forks":"2425","license":"MIT","stage":"已提供公开版本","summary":"用 Svelte 开发网站和 Web 应用。","idea":"交互式报价样板","pitch":"人工询价往返慢，线索质量不稳定。可以先验证交互式报价样板能否改善这一步。","customer":"希望客户先了解价格范围的服务商。","problem":"人工询价往返慢，线索质量不稳定。","model":"按一次配置或迁移项目收费，把培训和后续维护单独报价。","mvp":"实现一种报价计算器并跟踪完成率和有效咨询。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"价格与条款由业务方核准，注意维护。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为用 Svelte 开发网站和 Web 应用。","sources":[["仓库功能与 README","https://github.com/sveltejs/kit#readme"],["许可与源文件","https://github.com/sveltejs/kit"],["发布记录","https://github.com/sveltejs/kit/releases"]]},{"repo":"vitejs/vite","name":"Vite","category":"开发工具","stars":"84599","forks":"9435","license":"MIT","stage":"已提供公开版本","summary":"提供前端开发服务器和构建工具。","idea":"老前端构建迁移","pitch":"启动和改动反馈慢拖长开发迭代。可以先验证老前端构建迁移能否改善这一步。","customer":"维护传统前端构建的团队。","problem":"启动和改动反馈慢拖长开发迭代。","model":"按一次配置或迁移项目收费，把培训和后续维护单独报价。","mvp":"迁移一个非关键项目测启动时间和构建结果。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"插件兼容、环境变量和静态资源路径需核对。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为提供前端开发服务器和构建工具。","sources":[["仓库功能与 README","https://github.com/vitejs/vite#readme"],["许可与源文件","https://github.com/vitejs/vite"],["发布记录","https://github.com/vitejs/vite/releases"]]},{"repo":"biomejs/biome","name":"Biome","category":"开发工具","stars":"26440","forks":"1486","license":"Apache-2.0","stage":"已提供公开版本","summary":"为前端代码提供格式化和静态检查。","idea":"统一代码规范配置","pitch":"格式调整占用评审且规则不一致。可以先验证统一代码规范配置能否改善这一步。","customer":"有多仓库的前端团队。","problem":"格式调整占用评审且规则不一致。","model":"按一次配置或迁移项目收费，把培训和后续维护单独报价。","mvp":"先在两个项目跑只读基线，对比误报与耗时。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"规则覆盖和生成代码排除项需要审定。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为为前端代码提供格式化和静态检查。","sources":[["仓库功能与 README","https://github.com/biomejs/biome#readme"],["许可与源文件","https://github.com/biomejs/biome"],["发布记录","https://github.com/biomejs/biome/releases"]]},{"repo":"astral-sh/uv","name":"uv","category":"开发工具","stars":"93566","forks":"4008","license":"Apache-2.0","stage":"已提供公开版本","summary":"管理 Python 解释器、依赖与项目环境。","idea":"Python 开发环境标准化","pitch":"新成员搭环境耗时且依赖不一致。可以先验证Python 开发环境标准化能否改善这一步。","customer":"有多个 Python 服务的团队。","problem":"新成员搭环境耗时且依赖不一致。","model":"按一次配置或迁移项目收费，把培训和后续维护单独报价。","mvp":"让两名成员从干净环境安装并记录时间。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"私有索引和多平台依赖可用性需验证。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为管理 Python 解释器、依赖与项目环境。","sources":[["仓库功能与 README","https://github.com/astral-sh/uv#readme"],["许可与源文件","https://github.com/astral-sh/uv"],["发布记录","https://github.com/astral-sh/uv/releases"]]},{"repo":"astral-sh/ruff","name":"Ruff","category":"开发工具","stars":"52100","forks":"2882","license":"MIT","stage":"已提供公开版本","summary":"提供 Python 代码检查与格式化。","idea":"Python 仓库质量基线","pitch":"旧脚本无一致检查，问题多在交付后发现。可以先验证Python 仓库质量基线能否改善这一步。","customer":"维护多套脚本的技术服务团队。","problem":"旧脚本无一致检查，问题多在交付后发现。","model":"按一次配置或迁移项目收费，把培训和后续维护单独报价。","mvp":"两份仓库只读运行规则并与现有工具对照。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"先审核规则和自动修复范围。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为提供 Python 代码检查与格式化。","sources":[["仓库功能与 README","https://github.com/astral-sh/ruff#readme"],["许可与源文件","https://github.com/astral-sh/ruff"],["发布记录","https://github.com/astral-sh/ruff/releases"]]},{"repo":"gohugoio/hugo","name":"Hugo","category":"开发工具","stars":"90796","forks":"8540","license":"Apache-2.0","stage":"已提供公开版本","summary":"构建静态站点，支持主题和内容模板。","idea":"无需后台的文档发布服务","pitch":"动态网站维护成本高于内容需求。可以先验证无需后台的文档发布服务能否改善这一步。","customer":"有少量定期更新内容的团队。","problem":"动态网站维护成本高于内容需求。","model":"按一次配置或迁移项目收费，把培训和后续维护单独报价。","mvp":"用一套真实文档测试构建、协作与回滚。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"模板许可和发布流程要适配团队。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为构建静态站点，支持主题和内容模板。","sources":[["仓库功能与 README","https://github.com/gohugoio/hugo#readme"],["许可与源文件","https://github.com/gohugoio/hugo"],["发布记录","https://github.com/gohugoio/hugo/releases"]]},{"repo":"rust-lang/rust-analyzer","name":"rust-analyzer","category":"开发工具","stars":"17126","forks":"2336","license":"Apache-2.0","stage":"已提供公开版本","summary":"为 Rust 编辑器提供语言分析能力。","idea":"Rust 开发环境上手包","pitch":"新人容易被编辑器配置和诊断信息卡住。可以先验证Rust 开发环境上手包能否改善这一步。","customer":"开设 Rust 培训的团队。","problem":"新人容易被编辑器配置和诊断信息卡住。","model":"按一次配置或迁移项目收费，把培训和后续维护单独报价。","mvp":"在三种电脑环境记录安装与首个项目编译结果。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"大型工作区索引耗时和插件支持具差异。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为为 Rust 编辑器提供语言分析能力。","sources":[["仓库功能与 README","https://github.com/rust-lang/rust-analyzer#readme"],["许可与源文件","https://github.com/rust-lang/rust-analyzer"],["发布记录","https://github.com/rust-lang/rust-analyzer/releases"]]},{"repo":"tmux/tmux","name":"tmux","category":"开发工具","stars":"51006","forks":"3106","license":"ISC","stage":"已提供公开版本","summary":"在终端中管理多个会话和窗口。","idea":"标准化远程运维工作台","pitch":"会话中断会让操作上下文难恢复。可以先验证标准化远程运维工作台能否改善这一步。","customer":"维护 Linux 服务的运维团队。","problem":"会话中断会让操作上下文难恢复。","model":"按一次配置或迁移项目收费，把培训和后续维护单独报价。","mvp":"用非生产环境验证重连和交接完成率。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"团队要区分个人会话与审计体系。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为在终端中管理多个会话和窗口。","sources":[["仓库功能与 README","https://github.com/tmux/tmux#readme"],["许可与源文件","https://github.com/tmux/tmux"],["发布记录","https://github.com/tmux/tmux/releases"]]},{"repo":"microsoft/playwright","name":"Playwright","category":"开发工具","stars":"103033","forks":"7258","license":"Apache-2.0","stage":"已提供公开版本","summary":"用于跨浏览器自动化和界面测试。","idea":"电商关键路径回归测试","pitch":"发版后常靠人工点检关键页面。可以先验证电商关键路径回归测试能否改善这一步。","customer":"更新频繁的独立站团队。","problem":"发版后常靠人工点检关键页面。","model":"按一次配置或迁移项目收费，把培训和后续维护单独报价。","mvp":"在已授权测试站跑三条购买前路径和失败截图。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"测试数据、稳定选择器和浏览器差异需维护。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为用于跨浏览器自动化和界面测试。","sources":[["仓库功能与 README","https://github.com/microsoft/playwright#readme"],["许可与源文件","https://github.com/microsoft/playwright"],["发布记录","https://github.com/microsoft/playwright/releases"]]},{"repo":"prometheus/prometheus","name":"Prometheus","category":"开发工具","stars":"68478","forks":"11166","license":"Apache-2.0","stage":"已提供公开版本","summary":"采集和查询时序监控指标。","idea":"小型平台监控接入服务","pitch":"问题发生后缺少历史负载和错误率。可以先验证小型平台监控接入服务能否改善这一步。","customer":"已有指标但无统一监控的团队。","problem":"问题发生后缺少历史负载和错误率。","model":"按一次配置或迁移项目收费，把培训和后续维护单独报价。","mvp":"接入一个测试服务，验证指标与告警触达。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"标签增长会增容量，告警阈值需实测。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为采集和查询时序监控指标。","sources":[["仓库功能与 README","https://github.com/prometheus/prometheus#readme"],["许可与源文件","https://github.com/prometheus/prometheus"],["发布记录","https://github.com/prometheus/prometheus/releases"]]},{"repo":"grafana/grafana","name":"Grafana","category":"开发工具","stars":"78643","forks":"15108","license":"AGPL-3.0","stage":"已提供公开版本","summary":"连接数据源并制作监控和数据看板。","idea":"设备运维报表搭建","pitch":"运维团队难以从多个系统看到相同指标。可以先验证设备运维报表搭建能否改善这一步。","customer":"维护多站点设备的服务商。","problem":"运维团队难以从多个系统看到相同指标。","model":"按一次配置或迁移项目收费，把培训和后续维护单独报价。","mvp":"做一张试点看板并验证口径与刷新延迟。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"AGPL、插件许可和托管服务边界要核查。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为连接数据源并制作监控和数据看板。","sources":[["仓库功能与 README","https://github.com/grafana/grafana#readme"],["许可与源文件","https://github.com/grafana/grafana"],["发布记录","https://github.com/grafana/grafana/releases"]]},{"repo":"duckdb/duckdb","name":"DuckDB","category":"开发工具","stars":"44201","forks":"4375","license":"MIT","stage":"已提供公开版本","summary":"在进程内分析 SQL、CSV 和 Parquet 数据。","idea":"离线经营分析模板","pitch":"重复表格合并耗时且结果难复现。可以先验证离线经营分析模板能否改善这一步。","customer":"每周汇总导出表的小企业。","problem":"重复表格合并耗时且结果难复现。","model":"按一次配置或迁移项目收费，把培训和后续维护单独报价。","mvp":"对一月样例交易跑三类口径，并与原表对账。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"数据质量、内存与授权决定适用规模。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为在进程内分析 SQL、CSV 和 Parquet 数据。","sources":[["仓库功能与 README","https://github.com/duckdb/duckdb#readme"],["许可与源文件","https://github.com/duckdb/duckdb"],["发布记录","https://github.com/duckdb/duckdb/releases"]]},{"repo":"tokio-rs/tokio","name":"Tokio","category":"开发工具","stars":"34093","forks":"3548","license":"MIT","stage":"已提供公开版本","summary":"提供 Rust 异步运行时和 I/O 工具。","idea":"高并发接收服务性能改造","pitch":"高峰时数据汇入延迟难定位。可以先验证高并发接收服务性能改造能否改善这一步。","customer":"使用 Rust 的数据平台团队。","problem":"高峰时数据汇入延迟难定位。","model":"按一次配置或迁移项目收费，把培训和后续维护单独报价。","mvp":"用客户自有压测数据比较吞吐、队列和内存。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"迁移收益需以可复现的目标负载证明。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为提供 Rust 异步运行时和 I/O 工具。","sources":[["仓库功能与 README","https://github.com/tokio-rs/tokio#readme"],["许可与源文件","https://github.com/tokio-rs/tokio"],["发布记录","https://github.com/tokio-rs/tokio/releases"]]},{"repo":"dbeaver/dbeaver","name":"DBeaver Community","category":"开发工具","stars":"52774","forks":"4516","license":"Apache-2.0","stage":"已提供公开版本","summary":"提供多种数据库的桌面客户端。","idea":"分析团队 SQL 入门与工具配置","pitch":"经常切换数据库，工具和权限设置不统一。可以先验证分析团队 SQL 入门与工具配置能否改善这一步。","customer":"需接手既有数据库的分析师。","problem":"经常切换数据库，工具和权限设置不统一。","model":"按一次配置或迁移项目收费，把培训和后续维护单独报价。","mvp":"在只读训练库验证连接、常用查询和导出流程。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"驱动、付费扩展和生产数据权限需各自确认。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为提供多种数据库的桌面客户端。","sources":[["仓库功能与 README","https://github.com/dbeaver/dbeaver#readme"],["许可与源文件","https://github.com/dbeaver/dbeaver"],["发布记录","https://github.com/dbeaver/dbeaver/releases"]]},{"repo":"qmk/qmk_firmware","name":"QMK","category":"硬件","stars":"20873","forks":"44427","license":"GPL-2.0","stage":"源码可查 · 试用需验证","summary":"面向自定义键盘的开源固件。","idea":"行业快捷键小键盘","pitch":"常用组合键难学且容易按错。可以先验证行业快捷键小键盘能否改善这一步。","customer":"处理大量重复录入的操作员。","problem":"常用组合键难学且容易按错。","model":"先验证小批套件或安装服务的付费意愿，在确认兼容性、许可与售后成本后再扩大。","mvp":"用一个支持的键盘给两位用户验证输入效率。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"板型、键位兼容与固件分发义务需查。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为面向自定义键盘的开源固件。","sources":[["仓库功能与 README","https://github.com/qmk/qmk_firmware#readme"],["许可与源文件","https://github.com/qmk/qmk_firmware"]]},{"repo":"zmkfirmware/zmk","name":"ZMK","category":"硬件","stars":"4372","forks":"4338","license":"MIT","stage":"已提供公开版本","summary":"为客制化键盘提供面向低功耗的固件。","idea":"便携快捷输入套件","pitch":"便携键盘难满足重复专业操作。可以先验证便携快捷输入套件能否改善这一步。","customer":"需要移动办公的专业用户。","problem":"便携键盘难满足重复专业操作。","model":"先验证小批套件或安装服务的付费意愿，在确认兼容性、许可与售后成本后再扩大。","mvp":"在两款目标设备上测键位、配对和续航。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"蓝牙连接、板型、电池和发货支持需测试。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为为客制化键盘提供面向低功耗的固件。","sources":[["仓库功能与 README","https://github.com/zmkfirmware/zmk#readme"],["许可与源文件","https://github.com/zmkfirmware/zmk"],["发布记录","https://github.com/zmkfirmware/zmk/releases"]]},{"repo":"Klipper3d/klipper","name":"Klipper","category":"硬件","stars":"12203","forks":"6000","license":"GPL-3.0","stage":"源码可查 · 试用需验证","summary":"让上位机与 MCU 协作控制 3D 打印。","idea":"小型打印工作室配置服务","pitch":"不同机器的配置和校准难统一。可以先验证小型打印工作室配置服务能否改善这一步。","customer":"管理多台打印机的工作室。","problem":"不同机器的配置和校准难统一。","model":"先验证小批套件或安装服务的付费意愿，在确认兼容性、许可与售后成本后再扩大。","mvp":"先用一台已支持机型完成校准和样件验收。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"设备兼容、断电和温控保护需现场验证。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为让上位机与 MCU 协作控制 3D 打印。","sources":[["仓库功能与 README","https://github.com/Klipper3d/klipper#readme"],["许可与源文件","https://github.com/Klipper3d/klipper"]]},{"repo":"MarlinFirmware/Marlin","name":"Marlin","category":"硬件","stars":"17711","forks":"19743","license":"GPL-3.0","stage":"已提供公开版本","summary":"通用于多类 3D 打印控制板的固件。","idea":"老款 3D 打印机恢复和保养","pitch":"老设备仍可用但缺少维护和配置能力。可以先验证老款 3D 打印机恢复和保养能否改善这一步。","customer":"教育实验室和维修工作室。","problem":"老设备仍可用但缺少维护和配置能力。","model":"先验证小批套件或安装服务的付费意愿，在确认兼容性、许可与售后成本后再扩大。","mvp":"对一款已确认兼容的机型做维护和样件测试。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"涉及高温与运动部件，留足安全验证。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为通用于多类 3D 打印控制板的固件。","sources":[["仓库功能与 README","https://github.com/MarlinFirmware/Marlin#readme"],["许可与源文件","https://github.com/MarlinFirmware/Marlin"],["发布记录","https://github.com/MarlinFirmware/Marlin/releases"]]},{"repo":"gnea/grbl","name":"Grbl","category":"硬件","stars":"4604","forks":"1715","license":"GPL-3.0","stage":"已提供公开版本","summary":"在微控制器上执行通用数控运动控制。","idea":"桌面雕刻机保养培训","pitch":"设备配置资料不齐，维修耗时。可以先验证桌面雕刻机保养培训能否改善这一步。","customer":"有小型工艺加工的工坊。","problem":"设备配置资料不齐，维修耗时。","model":"先验证小批套件或安装服务的付费意愿，在确认兼容性、许可与售后成本后再扩大。","mvp":"选一个已支持的低风险教学设备验证维护与状态检查。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"运动部件的保护及原设备兼容性必须检查。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为在微控制器上执行通用数控运动控制。","sources":[["仓库功能与 README","https://github.com/gnea/grbl#readme"],["许可与源文件","https://github.com/gnea/grbl#readme"],["发布记录","https://github.com/gnea/grbl/releases"]]},{"repo":"bdring/FluidNC","name":"FluidNC","category":"硬件","stars":"2686","forks":"694","license":"GPL-3.0-or-later","stage":"已提供公开版本","summary":"运行在 ESP32 上的数控运动控制固件。","idea":"小工坊设备状态面板","pitch":"操作员无法快速查看设备配置和状态。可以先验证小工坊设备状态面板能否改善这一步。","customer":"使用桌面加工设备的工作室。","problem":"操作员无法快速查看设备配置和状态。","model":"先验证小批套件或安装服务的付费意愿，在确认兼容性、许可与售后成本后再扩大。","mvp":"在安全隔离的教学设备上验证只读状态页面。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"设备安全联锁和电气边界需由专业人员确认。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为运行在 ESP32 上的数控运动控制固件。","sources":[["仓库功能与 README","https://github.com/bdring/FluidNC#readme"],["许可与源文件","https://github.com/bdring/FluidNC/blob/main/LICENSE"],["发布记录","https://github.com/bdring/FluidNC/releases"]]},{"repo":"wled/WLED","name":"WLED","category":"硬件","stars":"19285","forks":"4587","license":"EUPL-1.2","stage":"已提供公开版本","summary":"用微控制器管理可寻址 LED 灯带。","idea":"小展位灯效配置套件","pitch":"拉通灯画面与现场设备配置很慢。可以先验证小展位灯效配置套件能否改善这一步。","customer":"布展团队和实体店。","problem":"拉通灯画面与现场设备配置很慢。","model":"先验证小批套件或安装服务的付费意愿，在确认兼容性、许可与售后成本后再扩大。","mvp":"用一个短灯带展位验收编辑、恢复和稳定性。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"电源容量、散热与固件分发许可需核对。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为用微控制器管理可寻址 LED 灯带。","sources":[["仓库功能与 README","https://github.com/wled/WLED#readme"],["许可与源文件","https://github.com/wled/WLED"],["发布记录","https://github.com/wled/WLED/releases"]]},{"repo":"arendst/Tasmota","name":"Tasmota","category":"硬件","stars":"25098","forks":"5251","license":"GPL-3.0","stage":"已提供公开版本","summary":"为多种智能设备提供可自托管固件。","idea":"低压智能设备改造试点","pitch":"设备行为受云端和供应商策略影响。可以先验证低压智能设备改造试点能否改善这一步。","customer":"偏好本地设备控制的集成商。","problem":"设备行为受云端和供应商策略影响。","model":"先验证小批套件或安装服务的付费意愿，在确认兼容性、许可与售后成本后再扩大。","mvp":"先在已支持的低压开发设备上测本地控制。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"生产前逐个核对硬件适配与供电安全。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为为多种智能设备提供可自托管固件。","sources":[["仓库功能与 README","https://github.com/arendst/Tasmota#readme"],["许可与源文件","https://github.com/arendst/Tasmota"],["发布记录","https://github.com/arendst/Tasmota/releases"]]},{"repo":"esphome/esphome","name":"ESPHome","category":"硬件","stars":"12328","forks":"5908","license":"GPL-3.0 / MIT（按组件）","stage":"已提供公开版本","summary":"通过配置生成 ESP 微控制器固件并接入家居服务。","idea":"小场所温湿度记录方案","pitch":"独立温湿度计难统一查询历史。可以先验证小场所温湿度记录方案能否改善这一步。","customer":"需要环境记录的仓储或工作区。","problem":"独立温湿度计难统一查询历史。","model":"先验证小批套件或安装服务的付费意愿，在确认兼容性、许可与售后成本后再扩大。","mvp":"用两个低压节点比较缺测率和设备维护时间。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"传感器需校准，工业用途另评估。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为通过配置生成 ESP 微控制器固件并接入家居服务。","sources":[["仓库功能与 README","https://github.com/esphome/esphome#readme"],["许可与源文件","https://github.com/esphome/esphome/blob/dev/LICENSE"],["发布记录","https://github.com/esphome/esphome/releases"]]},{"repo":"arduino/ArduinoCore-avr","name":"Arduino AVR Core","category":"硬件","stars":"1528","forks":"1121","license":"LGPL-2.1-or-later（核心文件）","stage":"已提供公开版本","summary":"提供 Arduino AVR 板卡的运行与构建支持。","idea":"基础电子实验套件维护","pitch":"旧实验板依赖环境与教程版本不好统一。可以先验证基础电子实验套件维护能否改善这一步。","customer":"维护现有 AVR 开发板的学校。","problem":"旧实验板依赖环境与教程版本不好统一。","model":"先验证小批套件或安装服务的付费意愿，在确认兼容性、许可与售后成本后再扩大。","mvp":"从干净系统安装并带学生完成一项基础实验。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"老板供应、驱动版本和实验安全需验证。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为提供 Arduino AVR 板卡的运行与构建支持。","sources":[["仓库功能与 README","https://github.com/arduino/ArduinoCore-avr#readme"],["许可与源文件","https://github.com/arduino/ArduinoCore-avr/blob/master/cores/arduino/wiring.c"],["发布记录","https://github.com/arduino/ArduinoCore-avr/releases"]]},{"repo":"raspberrypi/pico-sdk","name":"Pico SDK","category":"硬件","stars":"5065","forks":"1327","license":"BSD-3-Clause","stage":"已提供公开版本","summary":"为 Raspberry Pi 微控制器提供 C/C++ SDK。","idea":"低成本传感器教学包","pitch":"初学者难把传感器接线和底层代码对应起来。可以先验证低成本传感器教学包能否改善这一步。","customer":"高校社团和创客空间。","problem":"初学者难把传感器接线和底层代码对应起来。","model":"先验证小批套件或安装服务的付费意愿，在确认兼容性、许可与售后成本后再扩大。","mvp":"测试一套低压温度读取实验的独立完成率。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"板卡和 SDK 版本需要固定，物料要易采购。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为为 Raspberry Pi 微控制器提供 C/C++ SDK。","sources":[["仓库功能与 README","https://github.com/raspberrypi/pico-sdk#readme"],["许可与源文件","https://github.com/raspberrypi/pico-sdk"],["发布记录","https://github.com/raspberrypi/pico-sdk/releases"]]},{"repo":"espressif/esp-idf","name":"ESP-IDF","category":"硬件","stars":"19795","forks":"8683","license":"Apache-2.0","stage":"已提供公开版本","summary":"提供 Espressif 芯片的官方开发框架。","idea":"物联网原型到试产的工程服务","pitch":"从样机到稳定更新和量产配置有缺口。可以先验证物联网原型到试产的工程服务能否改善这一步。","customer":"已有 ESP32 原型的创业团队。","problem":"从样机到稳定更新和量产配置有缺口。","model":"先验证小批套件或安装服务的付费意愿，在确认兼容性、许可与售后成本后再扩大。","mvp":"用非生产硬件验证标准构建和更新回滚。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"目标硬件和无线电认证边界需要独立确认。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为提供 Espressif 芯片的官方开发框架。","sources":[["仓库功能与 README","https://github.com/espressif/esp-idf#readme"],["许可与源文件","https://github.com/espressif/esp-idf"],["发布记录","https://github.com/espressif/esp-idf/releases"]]},{"repo":"adafruit/circuitpython","name":"CircuitPython","category":"硬件","stars":"4608","forks":"1444","license":"MIT","stage":"已提供公开版本","summary":"向支持的微控制器提供简易 Python 开发体验。","idea":"青少年传感器课程材料","pitch":"搭建编译环境耗用课堂时间。可以先验证青少年传感器课程材料能否改善这一步。","customer":"创客教师和课外机构。","problem":"搭建编译环境耗用课堂时间。","model":"先验证小批套件或安装服务的付费意愿，在确认兼容性、许可与售后成本后再扩大。","mvp":"用小班验证传感器实验的完成时间和求助次数。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"不同板卡的内存与可用模块不同。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为向支持的微控制器提供简易 Python 开发体验。","sources":[["仓库功能与 README","https://github.com/adafruit/circuitpython#readme"],["许可与源文件","https://github.com/adafruit/circuitpython/blob/main/LICENSE"],["发布记录","https://github.com/adafruit/circuitpython/releases"]]},{"repo":"micropython/micropython","name":"MicroPython","category":"硬件","stars":"22371","forks":"9130","license":"MIT","stage":"已提供公开版本","summary":"为资源有限的微控制器提供 Python 运行时。","idea":"快速验证的低压传感开发包","pitch":"不同传感器需要重复写样板代码。可以先验证快速验证的低压传感开发包能否改善这一步。","customer":"做样机的硬件创客。","problem":"不同传感器需要重复写样板代码。","model":"先验证小批套件或安装服务的付费意愿，在确认兼容性、许可与售后成本后再扩大。","mvp":"选一种目标板和三个传感器验证可复用性。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"实时性、内存与固件更新要根据设备选型。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为为资源有限的微控制器提供 Python 运行时。","sources":[["仓库功能与 README","https://github.com/micropython/micropython#readme"],["许可与源文件","https://github.com/micropython/micropython#readme"],["发布记录","https://github.com/micropython/micropython/releases"]]},{"repo":"zephyrproject-rtos/zephyr","name":"Zephyr","category":"硬件","stars":"17399","forks":"10784","license":"Apache-2.0","stage":"已提供公开版本","summary":"面向嵌入式设备的实时操作系统。","idea":"多板卡传感应用移植","pitch":"硬件替换导致应用重复适配。可以先验证多板卡传感应用移植能否改善这一步。","customer":"需兼容不同板卡的设备公司。","problem":"硬件替换导致应用重复适配。","model":"先验证小批套件或安装服务的付费意愿，在确认兼容性、许可与售后成本后再扩大。","mvp":"用两个公开支持的开发板跑同一传感示例。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"驱动覆盖、长期维护和正式认证仍需评估。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为面向嵌入式设备的实时操作系统。","sources":[["仓库功能与 README","https://github.com/zephyrproject-rtos/zephyr#readme"],["许可与源文件","https://github.com/zephyrproject-rtos/zephyr"],["发布记录","https://github.com/zephyrproject-rtos/zephyr/releases"]]},{"repo":"meshtastic/firmware","name":"Meshtastic","category":"硬件","stars":"8765","forks":"3039","license":"GPL-3.0","stage":"已提供公开版本","summary":"为支持板卡提供 LoRa 网状网络通信固件。","idea":"户外活动签到原型","pitch":"偏远场地手机信号不稳定。可以先验证户外活动签到原型能否改善这一步。","customer":"经许可做低带宽活动记录的组织。","problem":"偏远场地手机信号不稳定。","model":"先验证小批套件或安装服务的付费意愿，在确认兼容性、许可与售后成本后再扩大。","mvp":"在许可频段与遵守当地规则的前提下验证签到包到达。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"频段、电波合规、电池和现场覆盖需核对。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为为支持板卡提供 LoRa 网状网络通信固件。","sources":[["仓库功能与 README","https://github.com/meshtastic/firmware#readme"],["许可与源文件","https://github.com/meshtastic/firmware"],["发布记录","https://github.com/meshtastic/firmware/releases"]]},{"repo":"sigrokproject/libsigrok","name":"libsigrok","category":"硬件","stars":"455","forks":"511","license":"GPL-3.0","stage":"源码可查 · 试用需验证","summary":"提供逻辑分析仪等仪器的通用采集库。","idea":"教学示波与数字采集整合","pitch":"多种仪器软件界面不同，练习难标准化。可以先验证教学示波与数字采集整合能否改善这一步。","customer":"负责电子基础实验的老师。","problem":"多种仪器软件界面不同，练习难标准化。","model":"先验证小批套件或安装服务的付费意愿，在确认兼容性、许可与售后成本后再扩大。","mvp":"用受支持仪器采集两个安全低压样例。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"设备支持和校准决定可重复性。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为提供逻辑分析仪等仪器的通用采集库。","sources":[["仓库功能与 README","https://github.com/sigrokproject/libsigrok#readme"],["许可与源文件","https://github.com/sigrokproject/libsigrok"]]},{"repo":"sigrokproject/pulseview","name":"PulseView","category":"硬件","stars":"834","forks":"268","license":"GPL-3.0","stage":"已提供公开版本","summary":"提供基于 sigrok 的信号采集与显示界面。","idea":"数字电路实验报告工具","pitch":"学生难把信号截图变成可复核结果。可以先验证数字电路实验报告工具能否改善这一步。","customer":"电子工坊和基础实验课。","problem":"学生难把信号截图变成可复核结果。","model":"先验证小批套件或安装服务的付费意愿，在确认兼容性、许可与售后成本后再扩大。","mvp":"用受支持的低压仪器做一套报告模板。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"仪器采样率、驱动状态与设备安全需检查。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为提供基于 sigrok 的信号采集与显示界面。","sources":[["仓库功能与 README","https://github.com/sigrokproject/pulseview#readme"],["许可与源文件","https://github.com/sigrokproject/pulseview"],["发布记录","https://github.com/sigrokproject/pulseview/releases"]]},{"repo":"home-assistant/core","name":"Home Assistant Core","category":"硬件","stars":"93060","forks":"39576","license":"Apache-2.0","stage":"已提供公开版本","summary":"整合各类智能设备并支持本地自动化。","idea":"小型场所设备统一看板","pitch":"多个硬件品牌分别使用独立 App。可以先验证小型场所设备统一看板能否改善这一步。","customer":"有不同品牌设备的场所管理方。","problem":"多个硬件品牌分别使用独立 App。","model":"先验证小批套件或安装服务的付费意愿，在确认兼容性、许可与售后成本后再扩大。","mvp":"先用三种受支持设备验证状态读取与断线恢复。","metric":"对照客户现有做法，记录完成时间、错误或返工次数，并验证是否有客户愿意付费试点。","risk":"设备兼容、权限隔离和云端依赖需逐项核查。","facts":"仓库公开展示了相关实现和项目资料，可先对照仓库的功能说明与部署要求评估。核心用途为整合各类智能设备并支持本地自动化。","sources":[["仓库功能与 README","https://github.com/home-assistant/core#readme"],["许可与源文件","https://github.com/home-assistant/core"],["发布记录","https://github.com/home-assistant/core/releases"]]}]},"editions":[{"date":"2026-12-22","label":"开源商机日报","projects":[{"repo":"Leonxlnx/cinetic","name":"Cinetic","category":"AI 工具","stars":"8.8k","forks":"568","license":"MIT（代码），素材分别授权","stage":"已有示例和本地渲染工具","summary":"用编码助手和可编辑代码制作短片与动态图形，仓库包含成片示例和本地渲染工具。","facts":"项目提供面向 Codex、Claude Code 的插件方式、成片分镜和可改参数的示例。本地工具依赖 Python 与 FFmpeg，也可接入自己的渲染器。","idea":"SaaS 版本发布短片制作","pitch":"用客户已有的产品截图和品牌素材制作可重复编辑的短片，让每次更新只需更换文案、截图和部分镜头。","customer":"经常发布版本但没有专职动效设计师的小型 SaaS 团队，付费决策人是产品营销负责人。","problem":"发布短片反复经历脚本、动效和品牌审校，临近发布修改截图时容易重做。","model":"测试按首支短片收制作费，再按后续版本复用同一模板收更新费。","mvp":"找两支有近期发布计划的团队，用各自已经授权的界面素材制作一支 20 秒短片，并当面完成一次换截图和字幕。","metric":"对照团队上一次的制作流程，记录交付时长、改稿轮数和每次更新用时，观察客户是否愿意购买下一支。","risk":"模板和代码的 MIT 许可与成片中的音乐、字体、录音等素材权利分开。要实测多语言字幕、品牌一致性和渲染时间。","sources":[["仓库与可编辑示例","https://github.com/Leonxlnx/cinetic"],["许可证与素材条款","https://github.com/Leonxlnx/cinetic#license"],["GitHub 今日趋势","https://github.com/trending"]]},{"repo":"fastrepl/anarlog","name":"Anarlog","category":"AI 工具","stars":"12.6k","forks":"969","license":"社区版 MIT，企业组件商业许可","stage":"有桌面版本和变更记录","summary":"本地优先的会议笔记，笔记和转录存于本地，转录与摘要可选择本地或外部提供方。","facts":"README 列出本机音频采集、本地 SQLite 及文件存储，以及可配置的转录、摘要与同步方式。社区应用和企业组件采用不同许可。","idea":"客户访谈的本地纪要部署","pitch":"给有录音数据管理要求的小团队配置本地转录和统一纪要模板，减少人工从录音里摘录结论。","customer":"每周有多场客户访谈的用户研究工作室，付费决策人是研究运营负责人。","problem":"研究员需要在访谈后提炼原话、决定和待办，录音留存与外部处理限制也增加了交接成本。","model":"先试按团队收取设备配置、纪要模板和培训的一次性费用，再验证维护续费。","mvp":"用经参与者同意的三段访谈测试一套本机流程。由研究员手动核对引文与待办，并验证网络断开后的转录与摘要行为。","metric":"记录每小时录音的整理时间、关键引文的校对通过率，以及愿意付费试点的团队数。","risk":"本地转录、摘要和同步需要逐项配置。选用云端提供方可能传输数据，企业组件需要另查许可。试点前应明确录音授权。","sources":[["各步骤的数据处理位置","https://github.com/fastrepl/anarlog#what-runs-where"],["社区版与企业版的许可边界","https://github.com/fastrepl/anarlog#license"],["桌面发布记录","https://github.com/fastrepl/anarlog/releases"],["GitHub 今日趋势","https://github.com/trending"]]},{"repo":"azakhary/humanoit","name":"Humanoit","category":"开发工具","stars":"6.2k","forks":"909","license":"原创代码 MIT，第三方素材有独立条款","stage":"公开浏览器预览，部分功能需要原生配套工具","summary":"在一个浏览器编辑器里处理三维角色的体型、面部、头发与服装，并导出模型。","facts":"编辑器支持角色比例与表情编辑、发束梳理、服装纸样和布料流程。文档列出 GLB、OBJ、PNG 和测量 CSV 的导出能力，部分原生功能需要 Companion。","idea":"独立游戏角色原型制作","pitch":"设计一套从体型定稿到测试场景导入的角色原型服务，先收费交付可编辑角色与引擎预览。","customer":"需要用少量角色做玩法验证的独立游戏工作室，付费人是主美或制作人。","problem":"立项阶段常先制作多个角色方案，再花时间在工具之间调整比例、服装和导出格式。","model":"测试按角色原型收费，将最终拓扑、动画修补和额外服装另行报价。","mvp":"与两家工作室各选一个原创角色，使用权利明确的素材做两种体型，并将 GLB 导入其现有引擎场景。","metric":"测量从需求到首次导入的用时、导入后的人工返工时长和试点付费意向。","risk":"成品网格、骨骼和服装变形需要在目标引擎里实测，第三方组件、贴图和角色素材要分别确认再分发权利。","sources":[["编辑与导出说明","https://github.com/azakhary/humanoit#save-and-export"],["许可证与素材权利","https://github.com/azakhary/humanoit#license-and-credits"],["Trendar 当日榜单","https://trendar.org/trending"]]},{"repo":"stencil-hq/tern","name":"Tern","category":"开发工具","stars":"2.5k","forks":"221","license":"MIT，第三方组件保留各自许可","stage":"有桌面等平台的公开构建入口","summary":"Rust 原生终端工作台，支持多窗格和可恢复会话。","facts":"仓库介绍原生终端界面和每用户会话进程。会话可独立于窗口存活，并有桌面平台构建和安装文档。","idea":"开发交接工作台配置","pitch":"为小团队整理可重复使用的工作区布局、启动命令和交接说明，降低新成员配置环境的时间。","customer":"需要同时运行多个本地服务和命令行工具的小型软件团队，付费人为工程负责人。","problem":"同事常靠聊天记录重建窗格、工作目录与调试命令，项目恢复和交接容易遗漏。","model":"测试按团队收取工作区配置与培训费，根据维护范围另议升级服务。","mvp":"为一个非生产项目设置工作区，邀请两名开发者从空环境开始并在关闭窗口后恢复日常工作。","metric":"对照现有流程记录首次启动和恢复时间、遗漏步骤数，以及团队是否保留配置。","risk":"团队的操作系统、终端工具和会话策略各有差异。部署前验证权限、会话生命周期和用户目录隔离。","sources":[["工作区、平台与会话说明","https://github.com/stencil-hq/tern#readme"],["第三方许可证说明","https://github.com/stencil-hq/tern#license"],["Trendar 当日榜单","https://trendar.org/trending"]]},{"repo":"githubnext/pdd-kit","name":"PDD Kit","category":"开发工具","stars":"662","forks":"38","license":"MIT，配套工具许可单列","stage":"公开开发工具包和工作流文档","summary":"给编码助手配备形式化规格和证明工具，让可明确表述的软件规则能由验证器检查。","facts":"项目流程包含编写规格、构造证明和运行验证器，文档说明了 Lean 等证明工具。验证范围由规格及其假设决定。","idea":"结算流水规则的验证试点","pitch":"把订单、退款和流水汇总中少数关键不变量写成可核验规格，给规则变更增加一项交付检查。","customer":"维护复杂对账逻辑的软件团队，付费决策人为工程负责人或内部质量负责人。","problem":"叠加退款、部分退款和重复入账时容易出现边界问题，现有样例测试经历有限组合。","model":"按一个小模块收取规格梳理、验证接入和培训费用，后续按规则变更试续费。","mvp":"找一个团队在脱敏、非生产环境中选择三条流水规则，由业务人员确认规格，再用历史缺陷和现有测试做交叉检验。","metric":"记录获确认的规格数量、发现的历史或注入缺陷数和每次规则变更的验证维护成本。","risk":"规格必须准确覆盖业务精度、舍入和状态转换。证明所覆盖的是所写规格，接入只验收已明确的规则。","sources":[["项目工作流程及验证边界","https://github.com/githubnext/pdd-kit#readme"],["Trendar 当日榜单","https://trendar.org/trending"]]},{"repo":"deepseek-ai/3FS","name":"3FS","category":"自托管","stars":"11.6k","forks":"1.3k","license":"MIT（仓库代码）","stage":"已有架构和部署文档，效果依赖集群配置","summary":"服务于 AI 数据准备、训练样本读取和检查点写入的分布式文件系统。","facts":"项目文档覆盖原生文件系统客户端、FUSE、容器部署和数据放置，并公开了特定集群的性能结果。","idea":"训练集群存储诊断服务","pitch":"先确认慢训练是否由文件读取或检查点写入造成，再根据客户现有网络和设备做可复现的对照测试。","customer":"已经有 GPU 集群且遇到 I/O 瓶颈的模型训练团队，付费人是平台或基础设施负责人。","problem":"训练卡效下降时很难判断是文件分布、读写请求、存储设备还是网络限制。","model":"按一次诊断和基准交付付费。出现明确的性能收益后，再谈部署和运维服务。","mvp":"在客户授权的测试环境，用一组可公开或已脱敏的数据复现一个读取或检查点负载，和原存储方案对照。","metric":"比较尾延迟、检查点暂停时间、GPU 等待时间和硬件开销，并记录是否发生恢复失败。","risk":"官方性能数字来自特定的大规模配置。小集群的 RDMA、NVMe、网络和维护成本都需要按实际条件评估。","sources":[["架构、部署和性能说明","https://github.com/deepseek-ai/3FS#documentation"],["GitHub 仓库与许可","https://github.com/deepseek-ai/3FS"],["GitHub 今日趋势","https://github.com/trending"]]}]},{"date":"2026-12-21","label":"创刊样刊","projects":[{"repo":"walidboulanouar/freefall","name":"Freefall","category":"AI 工具","stars":"36.9k","forks":"6.2k","license":"MIT","stage":"Mac 可试用 · Windows 预览","summary":"语音与屏幕驱动的桌面助手，支持在屏幕上指引用户操作。","idea":"中文软件操作引导","pitch":"给经常教用户操作软件的团队一个能看屏、指出下一步的中文助手。","customer":"软件培训机构、提供重复操作指导的企业客服团队。","problem":"录屏教程容易随界面更新过时，人工远程指导又占用客服时间。","model":"先按一次流程配置收试点费用，验证后尝试按团队席位订阅。","mvp":"只做一款软件的两条常见流程，使用引导模式，邀请 5 位新手与现有图文教程对照测试。","metric":"记录独立完成率、完成时间，以及有多少团队愿意付费扩展到真实工单。","risk":"Windows 为预览版。界面变化可能影响指引，使用云模型时还要处理屏幕内容的传输权限。","facts":"项目支持语音输入、屏幕观察、键鼠操作和 Guide 引导模式，也支持多个模型提供方。","sources":[["功能与平台说明","https://github.com/walidboulanouar/freefall#features"],["作者测试报告","https://github.com/walidboulanouar/freefall/blob/main/BENCHMARKS.md"]]},{"repo":"jonathanmuller/NoModem","name":"NoModem","category":"硬件","stars":"8.0k","forks":"980","license":"AGPL-3.0","stage":"技术原型","summary":"在 ESP32-S3 上实现 LTE 实验功能，包含纯接收的小区扫描。","idea":"LTE 接收教学套件","pitch":"用开发板、可视化和实验讲义，让通信课能演示附近 LTE 小区的可观测信息。","customer":"嵌入式培训机构、高校通信实验课和硬件开发者。","problem":"入门教学很难将小区、频段和相对信号变化与学生能亲手观察的结果关联起来。","model":"以开发板、接收实验讲义和教师培训组成套件，按批采购。","mvp":"先给一位教师做只接收的课堂演示，选一个已验证频段，在预定教学场地重复测试。","metric":"记录课堂里可重复获取有效数据的次数，并验证是否有人愿意采购一小批套件。","risk":"扫描覆盖和解析能力有限。商业方案需要核实硬件合规与 AGPL 义务，联网演示仅限授权的受控环境。","facts":"项目文档列明扫描器曾接收 B1、B3 和 B7。发射默认关闭，联网测试条件和扫描能力有明确限制。","sources":[["项目及限制","https://github.com/jonathanmuller/NoModem"],["扫描器路线图","https://github.com/jonathanmuller/NoModem/blob/main/docs/roadmap.md"]]},{"repo":"any-listen/any-listen","name":"Any Listen","category":"自托管","stars":"5.6k","forks":"287","license":"AGPL-3.0＋额外条款","stage":"可自托管 · 商用需许可","summary":"支持本地文件和 WebDAV 的私人音乐播放器，可扩展在线资源。","idea":"自有音频资料库","pitch":"用自己的录音和授权内容，验证录音室或课程团队是否需要私有在线播放与归档。","customer":"录音工作室、课程制作团队和有自有素材的内容机构。","problem":"文件分散在网盘和硬盘，团队难以快速试听、找到正确版本并交接给同事。","model":"测试一次性迁移和配置费，再评估维护订阅。基于该仓库收费之前先取得作者书面许可。","mvp":"先用独立原型和三类授权素材测试上传、试听和归档流程，访谈 3 个团队。","metric":"记录找对素材需要的时间，以及有多少团队愿意为移库或多人协作付费。","risk":"仓库明确限制未获授权的商业用途。该方向可作为需求参考，商业实现要另做许可核查并取得内容权利。","facts":"提供桌面和自托管网页服务。README 说明本地、WebDAV 及扩展能力，并列出额外商业使用条款。","sources":[["中文功能与许可说明","https://github.com/any-listen/any-listen/blob/main/docs/README_zh.md"],["网页版部署说明","https://github.com/any-listen/any-listen/blob/main/docs/docker-server_zh.md"]]},{"repo":"TiElixir/blender-anything","name":"Blender Anything","category":"AI 工具","stars":"1.7k","forks":"121","license":"MIT","stage":"可试用 · 精度待验证","summary":"从手机视频在 Blender 里还原可编辑空间，并标注测量与估算。","idea":"小型展陈空间预演","pitch":"把布展场地的视频变成可编辑草模，用来快速讨论展台和灯光布局。","customer":"小型展陈设计团队、活动布置公司和独立视频工作室。","problem":"前期沟通常靠二维照片和手画示意，团队难以在同一个空间草模上讨论。","model":"先试按场次收费的草模制作服务，再看是否适合做自助工具。","mvp":"征得客户同意后选两个实际场地，用手机视频和一项已知尺寸建模，让设计师评价可编辑性。","metric":"比较相同场景从拍摄到可讨论草模的耗时、返工量及客户付费意愿。","risk":"场地素材可能敏感，视频质量和已知尺度会影响结果。原型先用于沟通，不用于工程测量。","facts":"项目说明包含相机求解、尺度换算、光照拟合，以及实测、估算和猜测的区分。","sources":[["README 与精度说明","https://github.com/TiElixir/blender-anything#readme"]]},{"repo":"rustyardorg/rustyard","name":"Rustyard","category":"开发工具","stars":"926","forks":"74","license":"MIT","stage":"新项目 · 可试用","summary":"面向 Rust 应用的软件商店与包管理器，提供开放注册表。","idea":"技术团队内部工具目录","pitch":"集中展示公司认可的开发工具、安装方式和版本，减少新人自行找下载链接的时间。","customer":"有跨平台开发环境的中小研发团队和开发者体验负责人。","problem":"工具安装说明分布在文档、聊天和脚本里，新人容易装到过时版本。","model":"按团队收企业目录的集成费，后续试按组织收更新和维护费。","mvp":"用 10 个团队已批准的工具做一份目录，让一次新人入职流程使用它。","metric":"比较安装完成时间、版本不一致次数及团队是否愿意把更多应用纳入目录。","risk":"私有目录、企业账号权限和内部审批属于需验证或补齐的能力，软件分发也要核对签名与供应链。","facts":"README 提供安装和更新、注册表、REST API 与 MCP 服务的说明。","sources":[["项目及文档","https://github.com/rustyardorg/rustyard#readme"],["项目官网","https://rustyard.store/"]]},{"repo":"mirabase/mirabase","name":"Mirabase","category":"自托管","stars":"1.0k","forks":"50","license":"Apache-2.0","stage":"可自托管 · 已有云服务","summary":"为 AI 助手整理版本化的文件、知识和上下文，可附来源。","idea":"项目制团队的资料交接包","pitch":"为交接频繁的交付团队整理可追溯的项目背景、决定和资料版本。","customer":"软件外包团队、咨询公司和技术实施团队。","problem":"新同事要反复翻聊天、文件与旧方案才能了解项目背景，容易引用过期材料。","model":"按项目收迁移和交接模板费用，验证后提供私有部署维护。","mvp":"挑选一份经授权的已结项资料，做 10 道带原始出处的交接问题，与现有文档检索对照。","metric":"统计引用准确率、事实遗漏和新人独立找到答案的时间。","risk":"已有官方云服务，同类工具竞争较多。私有部署要验证项目隔离、权限和资料更新机制。","facts":"仓库提供可自托管的上下文系统、REST API 和 SDK，官方也提供云端版本。","sources":[["项目与自托管说明","https://github.com/mirabase/mirabase#readme"],["中文 README","https://github.com/mirabase/mirabase/blob/main/README.zh-CN.md"]]}]}]}</script>
+  <script>(() => {
+  "use strict";
+
+  const { catalog, editions } = JSON.parse(document.getElementById("data").textContent);
+  const issues = [catalog, ...editions];
+  const get = (id) => document.getElementById(id);
+  const storageKey = "open-source-radar:v1";
+  const pageSize = 10;
+  const categories = ["全部", "AI 工具", "自托管", "开发工具", "硬件", "其他"];
+  const icons = {
+    "AI 工具": '<path d="m8 6-6 6 6 6m8-12 6 6-6 6m-3-15-2 18"/>',
+    "硬件": '<rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zM2 9h3m-3 6h3m14-6h3m-3 6h3M9 2v3m6-3v3M9 19v3m6-3v3"/>',
+    "自托管": '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M6 7.5h1m-1 9h1m7-9h4m-4 9h4"/>',
+    "开发工具": '<path d="m12 3 9 5v8l-9 5-9-5V8l9-5Zm0 9 9-4M3 8l9 4v9"/>',
+    "其他": '<circle cx="12" cy="12" r="8"/><path d="M12 8v8m-4-4h8"/>'
+  };
+  const latestProjects = new Map();
+  for (const issue of issues) {
+    for (const project of issue.projects) {
+      project.snapshotDate = issue.date;
+      const previous = latestProjects.get(project.repo);
+      if (!previous || issue.date > previous.snapshotDate) latestProjects.set(project.repo, project);
+    }
+  }
+  let saved;
+  try {
+    saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+  } catch {
+    saved = null;
+  }
+  const watch = new Set(Array.isArray(saved?.watch) ? saved.watch : []);
+  const notes = new Map(Object.entries(saved?.notes || {}));
+  const state = { issue: catalog, category: "全部", query: "", watchMode: false, sort: "editorial", selected: null, page: 0 };
+  let planProject = null;
+  let toastTimer;
+
+  function escapeHtml(value) {
+    const chars = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+    return String(value).replace(/[&<>"']/g, (char) => chars[char]);
+  }
+
+  function saveBrowserState() {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify({ watch: [...watch], notes: Object.fromEntries(notes) }));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function notice(message) {
+    const status = get("status");
+    status.textContent = message;
+    status.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { status.hidden = true; }, 2400);
+  }
+
+  function countValue(count) {
+    if (count == null) return null;
+    return Math.round(parseFloat(count) * (count.endsWith("k") ? 1000 : 1));
+  }
+
+  function heatValue(project) {
+    const stars = countValue(project.stars);
+    const forks = countValue(project.forks);
+    return stars === null || forks === null ? null : stars + 3 * forks;
+  }
+
+  function formatHeat(project) {
+    const heat = heatValue(project);
+    if (heat === null) return "待补";
+    const approximate = project.stars.endsWith("k") || project.forks.endsWith("k");
+    return (approximate ? "≈" : "") + heat.toLocaleString("zh-CN");
+  }
+
+  function metricTags(project) {
+    return `<span class="stat">Star ${escapeHtml(project.stars ?? "待补")}</span>
+      <span class="stat">Fork ${escapeHtml(project.forks ?? "待补")}</span>
+      <span class="stat heat" title="综合热度 = Star + 3 × Fork">热度 ${formatHeat(project)}</span>`;
+  }
+
+  function metricSortValue(project) {
+    return (state.sort === "heat" ? heatValue(project) : countValue(project[state.sort])) ?? -1;
+  }
+
+  function activeProjects() {
+    if (state.watchMode) return [...latestProjects.values()].filter((project) => watch.has(project.repo));
+    if (state.issue === catalog) return [...latestProjects.values()];
+    return state.issue.projects;
+  }
+
+  function matchingProjects(pool) {
+    const query = state.query.trim().toLowerCase();
+    const matches = pool.filter((project) => {
+      const categoryMatches = state.category === "全部" || project.category === state.category;
+      const searchable = [project.name, project.repo, project.category, project.idea, project.summary, project.customer, project.license];
+      return categoryMatches && searchable.some((text) => text.toLowerCase().includes(query));
+    });
+    if (state.sort !== "editorial") matches.sort((a, b) => metricSortValue(b) - metricSortValue(a));
+    return matches;
+  }
+
+  function sourceLinks(project) {
+    return project.sources.map(([label, url]) =>
+      `<a href="${escapeHtml(url)}" target="_blank" rel="noopener">${escapeHtml(label)} ↗</a>`).join("");
+  }
+
+  function fieldList(fields) {
+    return `<dl class="fields">${fields.map(([label, value]) =>
+      `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join("")}</dl>`;
+  }
+
+  function displayDetails(project) {
+    const detail = get("detail");
+    detail.hidden = !project;
+    if (!project) {
+      detail.innerHTML = "";
+      return;
+    }
+    const followed = watch.has(project.repo);
+    detail.innerHTML = `
+      <div class="detail-header">
+        <div><span class="badge">商业机会</span><h2 id="detail-title" tabindex="-1">${escapeHtml(project.name)}</h2></div>
+        <div class="detail-actions">
+          <a class="secondary" href="https://github.com/${escapeHtml(project.repo)}" target="_blank" rel="noopener">查看源码 ↗</a>
+          <button class="secondary" id="follow" type="button" aria-pressed="${followed}">${followed ? "已关注" : "关注项目"}</button>
+        </div>
+      </div>
+      <p class="detail-stage">${escapeHtml(project.stage)} · ${escapeHtml(project.license)}</p>
+      <div class="idea"><h3>${escapeHtml(project.idea)}</h3><p>${escapeHtml(project.pitch)}</p></div>
+      ${fieldList([["目标客户", project.customer], ["收费方式", project.model], ["最小验证", project.mvp], ["关键风险", project.risk]])}
+      <details class="evidence">
+        <summary>项目重点与原始来源</summary>
+        <p>${escapeHtml(project.facts)}</p>
+        <p>热度数据收录于 ${escapeHtml(project.snapshotDate)}。</p>
+        <div class="sources">
+          <a href="https://github.com/${escapeHtml(project.repo)}" target="_blank" rel="noopener">GitHub 仓库与统计 ↗</a>
+          ${sourceLinks(project)}
+        </div>
+      </details>
+      <button class="primary detail-cta" id="open-plan" type="button">生成商业计划草案</button>`;
+
+    get("follow").addEventListener("click", () => {
+      if (followed) watch.delete(project.repo);
+      else watch.add(project.repo);
+      const persisted = saveBrowserState();
+      render();
+      (get("follow") || get("watch-mode")).focus({ preventScroll: true });
+      notice(persisted ? (followed ? "已取消关注" : "已加入我的关注") : "本次已更新，浏览器未能保存关注");
+    });
+    get("open-plan").addEventListener("click", () => openPlan(project));
+  }
+
+  function render() {
+    const pool = activeProjects();
+    const projects = matchingProjects(pool);
+    const pages = Math.max(1, Math.ceil(projects.length / pageSize));
+    state.page = Math.min(state.page, pages - 1);
+    const pageProjects = projects.slice(state.page * pageSize, (state.page + 1) * pageSize);
+    if (!pageProjects.some((project) => project.repo === state.selected)) {
+      state.selected = pageProjects[0]?.repo || null;
+    }
+    get("watch-mode").setAttribute("aria-pressed", String(state.watchMode));
+    get("watch-count").textContent = [...watch].filter((repo) => latestProjects.has(repo)).length;
+    get("list-title").textContent = state.watchMode ? "我的关注" : state.issue === catalog ? "全部项目库" : "日报精选";
+    get("list-count").textContent = `${projects.length} 个项目`;
+    get("edition").disabled = state.watchMode;
+    get("edition-label").textContent = state.watchMode ? "跨期关注" : state.issue === catalog ? "含每日收录项目" : state.issue.label;
+    for (const button of get("categories").querySelectorAll("button")) {
+      button.setAttribute("aria-pressed", String(button.dataset.category === state.category));
+      const count = button.dataset.category === "全部" ? pool.length : pool.filter((project) => project.category === button.dataset.category).length;
+      button.querySelector(".category-count").textContent = count;
+    }
+    get("pager").hidden = pages < 2;
+    get("page-status").textContent = `${state.page + 1} / ${pages} 页`;
+    get("previous-page").disabled = state.page === 0;
+    get("next-page").disabled = state.page === pages - 1;
+    const area = get("project-list");
+    area.innerHTML = pageProjects.map((project) => `
+      <button class="project" type="button" data-repo="${escapeHtml(project.repo)}" aria-pressed="${project.repo === state.selected}">
+        <span class="project-icon"><svg viewBox="0 0 24 24" aria-hidden="true">${icons[project.category] || icons["其他"]}</svg></span>
+        <span class="project-copy">
+          <span class="project-head">
+            <span class="project-name">${escapeHtml(project.name)}</span>
+            <span class="project-tags"><span class="badge">${escapeHtml(project.category)}</span>${metricTags(project)}</span>
+          </span>
+          <span class="project-owner">${escapeHtml(project.repo)}</span>
+          <span class="project-summary">${escapeHtml(project.summary)}</span>
+        </span>
+      </button>`).join("") || `<p class="empty">${state.watchMode && watch.size === 0 ? "还没有关注的项目。回到项目库，选一个项目并点击关注。" : "没有匹配的项目。试试其他关键词或分类。"}</p>`;
+    displayDetails(pageProjects.find((project) => project.repo === state.selected));
+  }
+
+  function planFields(project) {
+    return [
+      ["机会说明", project.pitch], ["客户与场景", project.customer], ["客户痛点", project.problem],
+      ["收费假设", project.model], ["最小验证", project.mvp], ["验证指标", project.metric],
+      ["风险与限制", project.risk], ["可复用能力", project.facts]
+    ];
+  }
+
+  function openPlan(project) {
+    planProject = project;
+    get("plan-title").textContent = project.idea;
+    get("plan-body").innerHTML = planFields(project).length ? fieldList(planFields(project)) : "";
+    get("notes").value = notes.get(project.repo) || "";
+    get("save-notes").textContent = "保存笔记";
+    get("plan").showModal();
+  }
+
+  function downloadPlan() {
+    const project = planProject;
+    const sections = planFields(project).map(([label, value]) => `## ${label}\n\n${value}`);
+    const urls = project.sources.map(([label, url]) => `- [${label}](${url})`).join("\n");
+    const draft = [
+      `# ${project.idea}\n\n商业计划草案，待验证\n\n仓库：${project.repo}  \n许可证：${project.license}`,
+      ...sections,
+      `## 原始来源\n\n${urls}`,
+      `## 我的验证笔记\n\n${get("notes").value.trim()}`
+    ].join("\n\n");
+    const url = URL.createObjectURL(new Blob([draft], { type: "text/markdown;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = project.repo.split("/")[1] + "-商业计划草案.md";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  get("categories").innerHTML = categories.filter((category) =>
+    category === "全部" || [...latestProjects.values()].some((project) => project.category === category)
+  ).map((category) => `<button type="button" data-category="${category}" aria-pressed="false">${category}<span class="category-count"></span></button>`).join("");
+  get("edition").innerHTML = '<option value="catalog">全部项目库</option>' + editions.map((issue) => `<option value="${escapeHtml(issue.date)}">日报 ${escapeHtml(issue.date)}</option>`).join("");
+  get("categories").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-category]");
+    if (!button) return;
+    state.category = button.dataset.category;
+    state.page = 0;
+    render();
+  });
+  get("query").addEventListener("input", (event) => {
+    state.query = event.target.value;
+    state.page = 0;
+    render();
+  });
+  get("sort").addEventListener("change", (event) => {
+    state.sort = event.target.value;
+    state.page = 0;
+    render();
+  });
+  get("edition").addEventListener("change", (event) => {
+    state.issue = editions.find((issue) => issue.date === event.target.value) || catalog;
+    state.selected = null;
+    state.page = 0;
+    render();
+  });
+  get("watch-mode").addEventListener("click", () => {
+    state.watchMode = !state.watchMode;
+    state.category = "全部";
+    state.query = "";
+    state.page = 0;
+    get("query").value = "";
+    render();
+  });
+  function changePage(direction) {
+    state.page += direction;
+    render();
+    get("project-list").querySelector("button")?.focus();
+  }
+  get("previous-page").addEventListener("click", () => changePage(-1));
+  get("next-page").addEventListener("click", () => changePage(1));
+  get("project-list").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-repo]");
+    if (!button) return;
+    state.selected = button.dataset.repo;
+    render();
+    if (window.matchMedia("(max-width: 790px)").matches) {
+      get("detail-title").focus({ preventScroll: true });
+      get("detail").scrollIntoView({ block: "start" });
+    } else {
+      [...get("project-list").querySelectorAll("button")].find((row) => row.dataset.repo === state.selected).focus({ preventScroll: true });
+    }
+  });
+  get("close-plan").addEventListener("click", () => get("plan").close());
+  get("plan").setAttribute("aria-labelledby", "plan-title");
+  get("download").addEventListener("click", downloadPlan);
+  get("save-notes").addEventListener("click", () => {
+    notes.set(planProject.repo, get("notes").value);
+    get("save-notes").textContent = saveBrowserState() ? "笔记已保存" : "保存不可用，可下载备份";
+  });
+  get("notes").addEventListener("input", () => { get("save-notes").textContent = "保存笔记"; });
+  render();
+})();
+</script>
+</body>
+</html>
