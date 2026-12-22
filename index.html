@@ -575,7 +575,7 @@ textarea { padding: 9px; border: 1px solid var(--line); border-radius: 8px; widt
     + editions.map((issue) => `<option value="${issue.date}">旧版日报 ${issue.date}</option>`).join("");
   if (daily.length) editionControl.value = `daily:${daily[0].date}`;
   const sourceControl = get("source");
-  sourceControl.innerHTML = '<option value="all">综合视图</option>'
+  sourceControl.innerHTML = '<option value="all">GitHub</option>'
     + Object.entries(sources).map(([id, source]) => `<option value="${id}">${escapeHtml(source.name)}</option>`).join("");
   sourceControl.addEventListener("change", (event) => {
     state.source = event.target.value;
